@@ -21,6 +21,12 @@ function lathe(g,m,pts,x=0,y=0,z=0){const k='l'+pts.join();return mesh(g,geos[k]
 function bar(g,m,a,b,t,t2=t){const A=new THREE.Vector3(...a),v=new THREE.Vector3(...b).sub(A),o=box(g,m,t,v.length(),t2);o.position.copy(A).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o}
 // tube: a round rod or cable through a list of points
 function tube(g,m,pts,t,smooth=true){const v=pts.map(p=>new THREE.Vector3(...p)),k='t'+t+smooth+pts.join();if(!geos[k]){let c;if(smooth)c=new THREE.CatmullRomCurve3(v);else{c=new THREE.CurvePath;for(let i=1;i<v.length;i++)c.add(new THREE.LineCurve3(v[i-1],v[i]))}geos[k]=new THREE.TubeGeometry(c,smooth?pts.length*8:pts.length*10,t,10)}return mesh(g,geos[k],m,0,0,0)}
+// cloth: a matt fabric colour
+const cloth=c=>mat(c,{roughness:.96});
+// pillow: a filled cushion with pinched corners, centred on x,y,z
+function pillow(g,m,w,h,t,x,y,z){const k='p'+[w,h,t];if(!geos[k]){const n=18,q=new THREE.BoxGeometry(2,2,2,n,n,1),p=q.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i),v=p.getY(i),s=Math.sign(p.getZ(i)),e=Math.pow(Math.max(0,(1-u**4)*(1-v**4)),.42);p.setXYZ(i,u*w/2*(1-.05*(1-v*v)),v*h/2*(1-.05*(1-u*u)),s*(.006+(t/2-.006)*e))}q.computeVertexNormals();geos[k]=q}return mesh(g,geos[k],m,x,y,z)}
+// pad: a slab with a free outline (list of [x,z]) and rounded top and bottom edges
+function pad(g,m,key,shape,h,r,y){const k='pad'+key;if(!geos[k]){const q=new THREE.ExtrudeGeometry(shape,{depth:h-2*r,bevelThickness:r,bevelSize:r,bevelOffset:-r,bevelSegments:7,curveSegments:22});q.rotateX(Math.PI/2);q.translate(0,h-r,0);geos[k]=q}return mesh(g,geos[k],m,0,y,0)}
 function legs(g,m,W,D,h,t=.045,inset=.03){for(const x of[-1,1])for(const z of[-1,1])box(g,m,t,h,t,x*(W/2-t/2-inset),0,z*(D/2-t/2-inset))}
 const shade=(c,f)=>{const k=new THREE.Color(c),h={};k.getHSL(h);k.setHSL(h.h,h.s,Math.max(0,Math.min(1,h.l*f)));return'#'+k.getHexString()};
 const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
@@ -37,6 +43,18 @@ sofa(g,{W,D,H,c,o={}}){const[a,l=shade(c[0],.45)]=c,arm=Math.min(.2,W*.1),seat=.
   soft(g,a,W,H-.1,.2,0,.08,-D/2+.1,.07);
   for(let i=0;i<n;i++){const x=-W/2+arm+cw*(i+.5);soft(g,shade(a,1.05),cw-.01,.17,D-.2,x,seat-.16,.1,.06);const b=soft(g,shade(a,1.05),cw-.03,H-seat-.0,.17,x,seat,-D/2+.27,.08);b.rotation.x=-.12}
   const p=soft(g,'#e6a930',.4,.36,.13,-W/2+arm+.22,seat+.02,-D/2+.45,.07);p.rotation.set(-.3,.25,0)},
+// These three are drawn from product photos.
+pebble(g,{W,D,H,c}){const m=cloth(c[0]),dark=cloth(shade(c[0],.62)),w=W/2-.035,d=D-.07,R=d*.47;
+  for(const s of[-1,1]){const q=new THREE.Shape,z=d/2;q.moveTo(s*.003,-z);q.lineTo(s*(w-R),-z);q.bezierCurveTo(s*(w-R*.42),-z,s*w,-z*.55,s*w,0);q.bezierCurveTo(s*w,z*.55,s*(w-R*.42),z,s*(w-R),z);q.lineTo(s*.003,z);q.closePath();pad(g,m,'pebble'+s+W,q,.425,.075,.015)}
+  const p=[[-W/2+.15,D/2-.27],[-W/2+.125,.02],[-W/2+.17,-.18],[-W/2+.32,-D/2+.16],[-.45,-D/2+.125],[0,-D/2+.12]],v=[...p,...p.slice(0,-1).reverse().map(([x,z])=>[-x,z])].map(([x,z])=>new THREE.Vector3(x,0,z)),t=.12,k='wrap'+W;
+  geos[k]??=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v),110,t,22);const b=mesh(g,geos[k],m,0,H-.2,0);b.scale.y=.2/t;
+  for(const s of[-1,1]){const e=mesh(g,geos.wrapend??=new THREE.SphereGeometry(t,22,18),m,s*(W/2-.15),H-.2,D/2-.27);e.scale.y=.2/t}
+  geos.wrapseam??=new THREE.TorusGeometry(t+.0005,.003,6,44);const n=mesh(g,geos.wrapseam,dark,0,H-.2,-D/2+.12);n.rotation.y=Math.PI/2;n.scale.y=.2/t},
+chunk(g,{W,D,H,c}){const m=cloth(c[0]),a=.32,b=.35,h=W/2;box(g,shade(c[0],.45),W-.24,.03,D-.24);
+  for(const s of[-1,1]){soft(g,m,h-.004,H-.015,b,s*h/2,.015,-D/2+b/2,.1);soft(g,m,a,H-.015,D,s*(h-a/2),.015,0,.1);soft(g,m,h-a+.03,.4,D-b+.1,s*(h-a+.03)/2+s*.002,.015,D/2-(D-b+.1)/2-.005,.07)}},
+soder(g,{W,D,H,c,o}){const m=cloth(c[0]),l=mat('#c3c6c9',{metalness:.45,roughness:.3}),n=o.n||1,w=W/n;for(const x of[-1,1])for(const z of[-1,1])cyl(g,l,.0125,.0125,.15,x*(W/2-.07),0,z*(D/2-.07),16),cyl(g,l,.017,.017,.008,x*(W/2-.07),0,z*(D/2-.07),16);
+  soft(g,m,W-.02,.17,D-.02,0,.14,0,.025);soft(g,m,W-.02,.55,.09,0,.14,-D/2+.05,.04);const s=soft(g,m,W,.115,D-.1,0,.3,.05,.055);
+  for(let i=0;i<n;i++){const x=-W/2+w*(i+.5),b=pillow(g,m,w-.05,.5,.27,x,.62,-D/2+.23);b.rotation.x=-.2;const f=pillow(g,m,w*.68,.3,.17,x-w*.07,.535,-D/2+.42);f.rotation.x=-.24}},
 chaise(g,{W,D,H,c}){const d=.95,cw=.95;const s=new THREE.Group;M.sofa(s,{W:W-cw+.1,D:d,H,c});s.position.set(-cw/2+.05,0,-D/2+d/2);g.add(s);c=[c[0],c[1]||shade(c[0],.45)];
   const x=W/2-cw/2;legs(g,c[1],.1,.1,.09);soft(g,c[0],cw,.22,D,x,.08,0,.05);soft(g,shade(c[0],1.05),cw-.03,.17,D-.22,x,.27,.1,.07);soft(g,c[0],cw,H-.1,.2,x,.08,-D/2+.1,.07);const b=soft(g,shade(c[0],1.05),cw-.05,H-.42,.17,x,.42,-D/2+.27,.08);b.rotation.x=-.12},
 wing(g,{W,D,H,c}){const[a,l='#4a3527']=c;legs(g,l,W-.08,D-.1,.2,.04);soft(g,a,W-.06,.22,D-.1,0,.18,0,.06);soft(g,shade(a,1.06),W-.26,.14,D-.3,0,.36,.08,.06);

@@ -1,5 +1,6 @@
 // IKEA Malaysia products, one per line, grouped under "# id|Category name":
 // NAME|description|price in RM|width x depth x height in cm|3D model|colours|address on ikea.com/my/en/p/|model options
+// A line that starts with "+" is another colour of the product above it: +colour|price in RM|colours|address
 // "~" marks a size that IKEA's list did not give. It is estimated for the 3D model and is not shown in the game.
 const IKEA=`
 # sofa|Sofas
@@ -9,54 +10,108 @@ GLOSTAD|3-seat sofa with chaise, dark grey|599|171x146x68|chaise|dg|glostad-3-se
 HEMLINGBY|2-seat sofa, dark grey|595|145x72x72|sofa|dg|hemlingby-2-seat-sofa-knisa-dark-grey-70434368
 SALTMYRAN|3-seat sofa, grey-beige|795|187x79x77|sofa|#b5a999|saltmyran-3-seat-sofa-oereryd-grey-beige-90618516
 GULLVALLA|3-seat sofa, dark grey-beige|895|182x83x78|sofa|#857a6d|gullvalla-3-seat-sofa-silkeryd-dark-grey-beige-90618502
-KLIPPAN|2-seat sofa, grey|895|180x88x66|sofa|g|klippan-2-seat-sofa-vissle-grey-s49010615
-KLIPPAN|2-seat sofa, black/beige|995|180x88x66|sofa|#6a6259|klippan-2-seat-sofa-grimsmala-black-beige-s69625203
-SALTSJÖBADEN|3-seat sofa, white|1215|205x88x90|sofa|ow|saltsjoebaden-3-seat-sofa-blekinge-white-s19622570
-SALTSJÖBADEN|3-seat sofa, light beige|1595|205x88x90|sofa|be|saltsjoebaden-3-seat-sofa-fridtuna-light-beige-s09599933
+KLIPPAN|2-seat sofa, Vissle grey|895|180x88x66|sofa|g|klippan-2-seat-sofa-vissle-grey-s49010615
++Vissle green|895|#5d7a5a|klippan-2-seat-sofa-vissle-green-s59561664
++Grimsmåla black/beige|995|#6a6259|klippan-2-seat-sofa-grimsmala-black-beige-s69625203
+SALTSJÖBADEN|3-seat sofa, Fridtuna light beige|1595|205x88x90|sofa|be|saltsjoebaden-3-seat-sofa-fridtuna-light-beige-s09599933
++Blekinge white|1215|ow|saltsjoebaden-3-seat-sofa-blekinge-white-s19622570
++Tonerud grey|1495|g|saltsjoebaden-3-seat-sofa-tonerud-grey-s39579194
++Tonerud red-brown|1495|rb|saltsjoebaden-3-seat-sofa-tonerud-red-brown-s49579198
++Vittangi light beige/white|1595|#dfd6c5|saltsjoebaden-3-seat-sofa-vittangi-light-beige-white-s29621424
 MANNARP|3-seat sofa, black-blue|1295|198x95x97|sofa|#2f3947|mannarp-3-seat-sofa-saxemara-black-blue-s89619197
 MANNARP|3-seat sofa with chaise, black-blue|1675|229x160x96|chaise|#2f3947|mannarp-3-seat-sofa-with-chaise-longue-saxemara-black-blue-s19598674
-EKTORP|3-seat sofa, dark grey|1395|218x88x88|sofa|dg|ektorp-3-seat-sofa-hakebo-dark-grey-s19508999
-EKTORP|3-seat sofa, brown/multicolour|1495|218x88x88|sofa|#8a6a50|ektorp-3-seat-sofa-mangbyn-brown-multicolour-s99619757
+EKTORP|3-seat sofa, Hakebo dark grey|1395|218x88x88|sofa|dg|ektorp-3-seat-sofa-hakebo-dark-grey-s19508999
++Hakebo grey-green|1395|gg|ektorp-3-seat-sofa-hakebo-grey-green-s39509002
++Kilanda dark blue|1495|#34496b|ektorp-3-seat-sofa-kilanda-dark-blue-s09509008
++Kilanda light beige|1495|#ddd2bf|ektorp-3-seat-sofa-kilanda-light-beige-s49509011
++Karlshov beige/multicolour|1495|#c4b08f|ektorp-3-seat-sofa-karlshov-beige-multicolour-s69509005
++Mångbyn brown/multicolour|1495|#8a6a50|ektorp-3-seat-sofa-mangbyn-brown-multicolour-s99619757
 KIVIK|2-seat sofa, grey-turquoise|1395|190x95x83|sofa|tq|kivik-2-seat-sofa-kelinge-grey-turquoise-s19443045
-KIVIK|3-seat sofa, beige/grey|1495|228x95x83|sofa|bg|kivik-3-seat-sofa-tibbleby-beige-grey-s59440592
-KIVIK|3-seat sofa with chaise, beige/grey|2245|280x163x83|chaise|bg|kivik-3-seat-sofa-with-chaise-longue-tibbleby-beige-grey-s19440589
-KIVIK|3-seat sofa with chaise, grey-turquoise|2545|280x163x83|chaise|tq|kivik-3-seat-sofa-with-chaise-longue-kelinge-grey-turquoise-s09443055
+KIVIK|3-seat sofa, Tibbleby beige/grey|1495|228x95x83|sofa|bg|kivik-3-seat-sofa-tibbleby-beige-grey-s59440592
++Gunnared beige|1695|#bcab92|kivik-3-seat-sofa-gunnared-beige-s89484872
++Gunnared medium grey|1795|#85878a|kivik-3-seat-sofa-gunnared-medium-grey-s99484876
++Kelinge grey-turquoise|1695|tq|kivik-3-seat-sofa-kelinge-grey-turquoise-s19443050
++Tresund anthracite|1695|an|kivik-3-seat-sofa-tresund-anthracite-s69482831
++Tresund light beige|1695|#d9cdb8|kivik-3-seat-sofa-tresund-light-beige-s49482832
++Tallmyra blue|1895|bl|kivik-3-seat-sofa-tallmyra-blue-s59484878
+KIVIK|3-seat sofa with chaise, Tibbleby beige/grey|2245|280x163x83|chaise|bg|kivik-3-seat-sofa-with-chaise-longue-tibbleby-beige-grey-s19440589
++Gunnared beige|2545|#bcab92|kivik-3-seat-sofa-with-chaise-longue-gunnared-beige-s59484883
++Gunnared medium grey|2745|#85878a|kivik-3-seat-sofa-with-chaise-longue-gunnared-medium-grey-s89484886
++Kelinge grey-turquoise|2545|tq|kivik-3-seat-sofa-with-chaise-longue-kelinge-grey-turquoise-s09443055
++Tresund anthracite|2545|an|kivik-3-seat-sofa-with-chaise-longue-tresund-anthracite-s39482842
++Tresund light beige|2845|#d9cdb8|kivik-3-seat-sofa-with-chaise-longue-tresund-light-beige-s59482841
++Tallmyra blue|2745|bl|kivik-3-seat-sofa-with-chaise-longue-tallmyra-blue-s09484890
 KIVIK|4-seat sofa with chaise, beige/grey|2545|318x163x83|chaise|bg|kivik-4-seat-sofa-with-chaise-longue-tibbleby-beige-grey-s29440584
 KIVIK|4-seat sofa with chaise, anthracite|2845|318x163x83|chaise|an|kivik-4-seat-sofa-with-chaise-longue-tresund-anthracite-s99494385
-SÖDERHAMN|3-seat section, beige|1495|186x99x83|sofa|be|soederhamn-3-seat-section-kelinge-beige-s29621607
-SÖDERHAMN|3-seat section, beige/brown|1795|186x99x83|sofa|#a3896c|soederhamn-3-seat-section-viarp-beige-brown-s69305616
-EKHOLMA|3-seat sofa, brown-red|1695|207x85x94|sofa|rb|ekholma-3-seat-sofa-kilanda-brown-red-s79537418
-EKHOLMA|3-seat sofa, light beige|1695|207x85x94|sofa|#ddd2bf|ekholma-3-seat-sofa-kilanda-light-beige-s39537420
+SÖDERHAMN|3-seat section, Viarp beige/brown|1795|186x99x83|soder|#9f9a8c|soederhamn-3-seat-section-viarp-beige-brown-s69305616|n2
++Kelinge beige|1495|#b5a899|soederhamn-3-seat-section-kelinge-beige-s29621607
++Kelinge dark blue|1495|#26415a|soederhamn-3-seat-section-kelinge-dark-blue-s99621604
++Kelinge dark yellow|1495|#cf9b28|soederhamn-3-seat-section-kelinge-dark-yellow-s59621601
++Fridtuna dark grey-blue|1695|#4b5765|soederhamn-3-seat-section-fridtuna-dark-grey-blue-s39621598
++Fridtuna light beige|1695|#cdc2ae|soederhamn-3-seat-section-fridtuna-light-beige-s79449643
++Gunnared beige|1695|#bcab92|soederhamn-3-seat-section-gunnared-beige-s39629146
+STOCKHOLM 2025|2-seat sofa, Alhamn beige|2995|178x99x70|chunk|#a88350|stockholm-2025-2-seat-sofa-alhamn-beige-80586115
++Alhamn dark turquoise|2995|#1f6795|stockholm-2025-2-seat-sofa-alhamn-dark-turquoise-70586111
++Alhamn dark brown|2995|#3f2f25|stockholm-2025-2-seat-sofa-alhamn-dark-brown-70591749
++Djurmo grey/white|2995|#d6d6d0|stockholm-2025-2-seat-sofa-djurmo-grey-white-80586120
+SÖDERHAMN|1-seat section, Viarp beige/brown|1100|93x99x83|soder|#9f9a8c|soederhamn-1-seat-section-viarp-beige-brown-s09305662|n1
++Kelinge beige|800|#b5a899|soederhamn-1-seat-section-kelinge-beige-s29621589
++Kelinge dark blue|800|#26415a|soederhamn-1-seat-section-kelinge-dark-blue-s69621592
++Kelinge dark yellow|800|#cf9b28|soederhamn-1-seat-section-kelinge-dark-yellow-s99621595
++Fridtuna dark grey-blue|1000|#4b5765|soederhamn-1-seat-section-fridtuna-dark-grey-blue-s89621586
++Fridtuna light beige|1000|#cdc2ae|soederhamn-1-seat-section-fridtuna-light-beige-s79449638
++Gunnared beige|1000|#bcab92|soederhamn-1-seat-section-gunnared-beige-s89629144
+EKHOLMA|3-seat sofa, Kilanda light beige|1695|207x85x94|sofa|#ddd2bf|ekholma-3-seat-sofa-kilanda-light-beige-s39537420
++Kilanda brown-red|1695|rb|ekholma-3-seat-sofa-kilanda-brown-red-s79537418
++Hakebo beige|1595|#bda98a|ekholma-3-seat-sofa-hakebo-beige-s49537410
++Hakebo dark grey|1595|dg|ekholma-3-seat-sofa-hakebo-dark-grey-s39537415
 LILLEHEM|3-seat sofa with chaise, beige/wood|1975|224x~146x73|chaise|be|lillehem-3-seat-modular-sofa-w-chaise-longue-vissle-beige-wood-s89570412
 HYLTARP|2-seat sofa, natural|2195|182x93x91|sofa|#d8cbb4|hyltarp-2-seat-sofa-gransel-natural-s59489611
-HYLTARP|3-seat sofa, pale blue|1995|232x93x91|sofa|#a9bfce|hyltarp-3-seat-sofa-kilanda-pale-blue-s99489647
-HYLTARP|3-seat sofa, grey|2395|232x93x91|sofa|g|hyltarp-3-seat-sofa-gransel-grey-s49514927
-LILLESÄTER|3-seat sofa, green-yellow|2195|201x90x69|sofa|#b3b548|lillesaeter-3-seat-sofa-gunnared-bright-green-yellow-60618495
-LILLESÄTER|3-seat sofa, off-white|2495|201x90x69|sofa|ow|lillesaeter-3-seat-sofa-axvall-off-white-20619072
+HYLTARP|3-seat sofa, Gransel grey|2395|232x93x91|sofa|g|hyltarp-3-seat-sofa-gransel-grey-s49514927
++Gransel grey-brown|2195|#8d8072|hyltarp-3-seat-sofa-gransel-grey-brown-s79489629
++Gransel natural|2395|#d8cbb4|hyltarp-3-seat-sofa-gransel-natural-s49489635
++Hallarp white|2095|ow|hyltarp-3-seat-sofa-hallarp-white-s29489641
++Kilanda pale blue|1995|#a9bfce|hyltarp-3-seat-sofa-kilanda-pale-blue-s99489647
+LILLESÄTER|3-seat sofa, Gunnared bright green-yellow|2195|201x90x69|pebble|#bbae6c|lillesaeter-3-seat-sofa-gunnared-bright-green-yellow-60618495
++Axvall off-white|2495|#e3e0d6|lillesaeter-3-seat-sofa-axvall-off-white-20619072
 VALNÄS|3-seat sofa, light beige|2995|246x94x90|sofa|#ddd2bf|valnaes-3-seat-sofa-knaebaeck-light-beige-s69615336
 MALMKÖPING|3-seat sofa, beige/grey|3575|250x~95x100|sofa|bg|malmkoeping-3-seat-sofa-tibbleby-beige-grey-s29626308
-VIMLE|5-seat corner sofa, beige|4890|319x249x83|corner|be|vimle-corner-sofa-5-seat-gunnared-beige-s99399576
+VIMLE|5-seat corner sofa, Gunnared beige|4890|319x249x83|corner|be|vimle-corner-sofa-5-seat-gunnared-beige-s99399576
++Gunnared medium grey|4890|#85878a|vimle-corner-sofa-5-seat-gunnared-medium-grey-s39399579
 STOCKHOLM 2025|3-seat sofa, beige|5995|233x103x84|sofa|#d6c8b0|stockholm-2025-3-seat-sofa-sundhamn-beige-50586094
 # arm|Armchairs
 GÄVLE|Easy chair, grey|129|~69x~76x~74|tub|g|gaevle-easy-chair-diseroed-grey-20588848
 AGEN|Chair, rattan/bamboo|195|~58x~56x~79|agen|rat|agen-chair-rattan-bamboo-70158134
 ÅRSUNDA|Armchair, light grey|229|~66x~73x~79|tub|lg|arsunda-armchair-knisa-light-grey-70535895
-POÄNG|Armchair, birch/light beige|299|68x82x100|poang|be,bi|poaeng-armchair-birch-veneer-knisa-light-beige-s19240788
-POÄNG|Armchair, walnut effect/black|299|68x82x100|poang|bk,wal|poaeng-armchair-walnut-effect-knisa-black-s39625332
+POÄNG|Armchair, birch/Knisa light beige|299|68x82x100|poang|be,bi|poaeng-armchair-birch-veneer-knisa-light-beige-s19240788
++birch/Knisa black|299|bk,bi|poaeng-armchair-birch-veneer-knisa-black-s49240824
++birch/Gunnared dark grey|469|dg,bi|poaeng-armchair-birch-veneer-gunnared-dark-grey-s69502056
++birch/Gunnared light green|469|#9db08f,bi|poaeng-armchair-birch-veneer-gunnared-light-green-s09501903
++birch/Kelinge dark yellow|399|#cf9b28,bi|poaeng-armchair-birch-veneer-kelinge-dark-yellow-s29617714
++birch/Vissle deep green|499|#2f5a48,bi|poaeng-armchair-birch-veneer-vissle-deep-green-s19625328
++walnut effect/Knisa black|299|bk,wal|poaeng-armchair-walnut-effect-knisa-black-s39625332
 POÄNG|Rocking chair, birch/light beige|399|68x~94x~95|poang|be,bi|poaeng-rocking-chair-birch-veneer-knisa-light-beige-s19429252
 POÄNG|Rocking chair, walnut effect/yellow|499|68x~94x~95|poang|yl,wal|poaeng-rocking-chair-walnut-effect-kelinge-dark-yellow-s39627128
 SKÅLBODA|Armchair, orange|299|~66x~70x~76|tub|or|skalboda-armchair-orange-30561966
-SKÅLBODA|Armchair, black|299|~66x~70x~76|tub|bk|skalboda-armchair-black-60561960
++black|299|bk|skalboda-armchair-black-60561960
++white|299|w|skalboda-armchair-white-00582036
 IKEA PS 2026|Easy chair, birch|299|~66x~70x~72|agen|bi|ikea-ps-2026-easy-chair-birch-80621072
 IKEA PS 2026|Easy chair with inflatable cushion, green|599|~80x~85x~78|tub|#58a33f|ikea-ps-2026-easy-chair-with-inflatable-seat-back-cushion-knaebaeck-bright-green-70623203
 ÖNNESTAD|Armchair, white/green|399|~72x~78x~82|wing|#cfd9c4|oennestad-armchair-radbyn-white-green-s29554472
 ROCKSJÖN|Armchair, light beige|490|76x78x80|tub|#ddd2bf|rocksjoen-armchair-kilanda-light-beige-s09508853
-STRANDMON|Wing chair, dark grey|599|82x96x101|wing|dg,bb|strandmon-wing-chair-nordvalla-dark-grey-30359827
+STRANDMON|Wing chair, Nordvalla dark grey|599|82x96x101|wing|dg,bb|strandmon-wing-chair-nordvalla-dark-grey-30359827
++Tibbleby yellow|599|yl,bb|strandmon-wing-chair-tibbleby-yellow-20613169
++Sulviken blue/beige|699|#7f93a8,bb|strandmon-wing-chair-sulviken-blue-beige-70613176
++Tommaboda brown-red|799|#8a4636,bb|strandmon-wing-chair-tommaboda-brown-red-30613178
++Tommaboda deep beige|799|#b59a74,bb|strandmon-wing-chair-tommaboda-deep-beige-50613177
 STRANDMON|Children's armchair, grey|499|~56x~62x~71|wing|g,bb|strandmon-childrens-armchair-vissle-grey-80392546
 HAVBERG|Swivel easy chair, golden-brown|649|66x99x92|tub|#9c6234|havberg-swivel-easy-chair-grann-bomstad-golden-brown-70531656
 SALTSJÖBADEN|Armchair, red-brown|750|93x88x89|sofa|rb|saltsjoebaden-armchair-tonerud-red-brown-s89622736|n1
 EKTORP|Armchair, grey-green|790|~104x~88x~88|sofa|gg|ektorp-armchair-hakebo-grey-green-s79552116|n1
-DYVLINGE|Swivel easy chair, beige|799|63x75x68|tub|be|dyvlinge-swivel-easy-chair-kelinge-beige-40623860
+DYVLINGE|Swivel easy chair, Kelinge beige|799|63x75x68|tub|be|dyvlinge-swivel-easy-chair-kelinge-beige-40623860
++Kelinge black|799|bk|dyvlinge-swivel-easy-chair-kelinge-black-20570829
++Kelinge green|799|#4f7355|dyvlinge-swivel-easy-chair-kelinge-green-70570836
++Kelinge orange|799|or|dyvlinge-swivel-easy-chair-kelinge-orange-80581919
 LILLESÄTER|Swivel easy chair, off-white|899|70x79x71|tub|ow|lillesaeter-swivel-easy-chair-axvall-off-white-80618687
 OSKARSHAMN|Wing chair, beige/grey|999|82x86x99|wing|bg,bb|oskarshamn-wing-chair-tibbleby-beige-grey-00523612
 OSKARSHAMN|Wing chair, black-grey|1299|82x86x99|wing|an,bb|oskarshamn-wing-chair-gunnared-black-grey-10521660
@@ -212,6 +267,8 @@ LILLBERGET|Chest of 3 drawers, white|299|70x43x68|drawers|w|lillberget-chest-of-
 KULLEN|Chest of 5 drawers, white|359|70x40x112|drawers|w|kullen-chest-of-5-drawers-white-90355732|r5n1
 STORKLINTA|Chest of 3 drawers, white|359|70x50x75|drawers|w|storklinta-chest-of-3-drawers-white-50561116|r3n1
 MALM|Chest of 4 drawers, white|399|80x~48x100|drawers|w|malm-chest-of-4-drawers-white-20354646|r4n1
++black-brown|499|bb|malm-chest-of-4-drawers-black-brown-10354623
++white stained oak veneer|699|wo|malm-chest-of-4-drawers-white-stained-oak-veneer-90354662
 STORKLINTA|Chest of 4 drawers, white|399|70x50x98|drawers|w|storklinta-chest-of-4-drawers-white-90561119|r4n1
 STORKLINTA|Tall chest of 5 drawers, white|399|40x50x120|drawers|w|storklinta-chest-of-5-drawers-white-30561122|r5n1
 LILLBERGET|Chest of 5 drawers, white|399|70x43x108|drawers|w|lillberget-chest-of-5-drawers-white-20562834|r5n1
@@ -226,6 +283,7 @@ STORKLINTA|Tall chest of 6 drawers, white|599|70x50x120|drawers|w|storklinta-che
 BRIMNES|Chest of 4 drawers, white/frosted glass|599|78x46x124|drawers|w|brimnes-chest-of-4-drawers-white-frosted-glass-30355419|r4n1
 KILBERGET|Chest of 5 drawers, white|599|76x~48x102|drawers|w|kilberget-chest-of-5-drawers-white-anchor-unlock-function-90561671|r5n1
 MALM|Chest of 6 drawers, white|659|160x~48x78|drawers|w|malm-chest-of-6-drawers-white-70354644|r3n2
++black-brown|759|bb|malm-chest-of-6-drawers-black-brown-90354624
 STORKLINTA|Chest of 6 drawers, dark brown oak effect|759|140x50x75|drawers|bb|storklinta-chest-of-6-drawers-dark-brown-oak-effect-90561242|r3n2
 ANKARUDDEN|Chest of 4 drawers, oak effect|699|80x48x107|drawers|oak|ankarudden-chest-of-4-drawers-oak-effect-50626245|r4n1
 KILBERGET|Chest of 6 drawers, white|799|144x~48x78|drawers|w|kilberget-chest-of-6-drawers-white-anchor-unlock-function-50561673|r3n2
@@ -248,6 +306,8 @@ LAIVA|Bookcase, black-brown|129|62x~24x165|shelf|bb|laiva-bookcase-black-brown-2
 GERSBY|Bookcase, white|169|60x~24x180|shelf|w|gersby-bookcase-white-60360730|r5n1
 BILLY|Low bookcase, walnut effect|169|80x28x106|shelf|wal|billy-bookcase-brown-walnut-effect-10508649|r3n1
 KALLAX|Shelving unit 2x2, white|179|77x~39x77|shelf|w|kallax-shelving-unit-white-70351886|r2n2
++black-brown|179|bb|kallax-shelving-unit-black-brown-50351892
++oak effect|179|wo|kallax-shelving-unit-white-stained-oak-effect-90362921
 BILLY|Narrow bookcase, walnut effect|199|40x28x202|shelf|wal|billy-bookcase-brown-walnut-effect-60508642|r6n1
 JONAXEL|Shelving unit, white|199|80x38x160|rack|w|jonaxel-shelving-unit-white-70431317|r5
 VITTSJÖ|Narrow shelving unit, black-brown/glass|199|51x~36x175|rack|bb,gl|vittsjoe-shelving-unit-black-brown-glass-30214679|r5
@@ -255,7 +315,11 @@ FLYSTA|Shelving unit, white|219|69x~33x132|shelf|w|flysta-shelving-unit-white-10
 KALLAX|Shelving unit 1x4, white|229|42x~39x147|shelf|w|kallax-shelving-unit-white-40351883|r4n1
 EKENABBEN|Open shelving unit, aspen/white|249|70x34x154|rack|pi,w|ekenabben-open-shelving-unit-aspen-white-60487814|r4
 BILLY|Bookcase, walnut effect|269|80x28x202|shelf|wal|billy-bookcase-brown-walnut-effect-30508653|r6n1
++white|249|w|billy-bookcase-white-00522047
++black oak effect|269|bk|billy-bookcase-black-oak-effect-20477341
 KALLAX|Shelving unit 2x4, white|279|77x~39x147|shelf|w|kallax-shelving-unit-white-20351884|r4n2
++black-brown|279|bb|kallax-shelving-unit-black-brown-70351891
++oak effect|279|wo|kallax-shelving-unit-white-stained-oak-effect-70362917
 VITTSJÖ|Shelving unit, black-brown/glass|299|100x~36x175|rack|bb,gl|vittsjoe-shelving-unit-black-brown-glass-80213314|r5
 KALLAX|Shelving unit with underframe, white|359|147x~39x94|shelf|w|kallax-shelving-unit-with-underframe-white-white-s89471676|r2n4
 IVAR|Shelving unit, pine|395|89x50x179|rack|pi|ivar-shelving-unit-pine-s89581953|r5

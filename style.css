@@ -38,7 +38,9 @@ button[aria-pressed=true],button[aria-selected=true]{background:var(--ink)!impor
 #panel{flex:1;overflow-y:auto;padding:4px 12px 20px;min-height:0}
 #panel>input,#q{margin:4px 0 8px;height:44px}#cat{width:100%;height:44px;padding:0 10px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:700;margin-bottom:8px}#count{display:block;margin:0 2px 6px}#count:empty{display:none}#more{width:100%;margin-top:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.card{display:flex;flex-direction:column;text-align:left;padding:8px 10px 10px;line-height:1.25;align-items:stretch}
+.card{display:flex;flex-direction:column;background:var(--soft);border-radius:14px;overflow:hidden}.card>[data-add]{flex:1;display:flex;flex-direction:column;text-align:left;padding:8px 10px 10px;line-height:1.25;align-items:stretch;border-radius:14px}
+.dots{display:flex;flex-wrap:wrap;gap:0;padding:0 5px 6px}.dots button{width:32px;height:32px;min-height:0;padding:0;background:none;display:grid;place-items:center;border-radius:50%}.dots i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px #0004}.dots [aria-pressed=true] i{outline:2.5px solid var(--ink);outline-offset:2px}
+#tool .dots{padding:0 0 6px;gap:0;flex-wrap:wrap}#tool .dots button{padding:0;width:36px;height:36px}#tool .dots i{width:24px;height:24px}#tool .col{display:block;margin:-6px 4px 2px}
 .card img{width:100%;aspect-ratio:4/3;object-fit:contain}.card b{font-weight:800;overflow-wrap:anywhere}.card span{font-size:14px;font-weight:400}.card strong{margin-top:auto;padding-top:4px;font-size:18px}.card small{font-size:13px}
 .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
 .sw button{padding:0;background:none;font-size:13px;line-height:1.2;display:flex;flex-direction:column;gap:4px;text-align:center;align-items:stretch}
