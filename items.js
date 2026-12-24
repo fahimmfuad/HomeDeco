@@ -419,6 +419,7 @@ STRANDAD|Floor lamp, white/black|59|~28x~28x~140|lamp|#fbf7ee,bk|strandad-floor-
 TÅGARP|Floor uplighter, black/white|59|~28x~28x~180|uplight|w,bk|tagarp-floor-uplighter-black-white-20464051
 LERSTA|Reading lamp, aluminium|99|~26x~30x~130|lamp|st,st|lersta-floor-reading-lamp-aluminium-chrome-effect-60110901
 STRÅLA|LED floor lamp, wood|99|~22x~22x~110|column|#ffe9bd,pi|strala-led-floor-lamp-matchstick-shaped-wood-30645607
+BLÄNKFYR|Floor lamp, nickel-plated|129|~48x~48x151|blankfyr|#f6f4ee,#aaa297|blaenkfyr-floor-lamp-nickel-plated-00566692
 HÅRSLINGA|Floor lamp, black|99|~28x~28x~145|lamp|#3a3a3d,bk|harslinga-floor-lamp-black-00556495
 RÖDFLIK|Reading lamp, grey-green|139|~26x~30x~140|lamp|gg,gg|roedflik-floor-reading-lamp-grey-green-80563576
 ÅRSTID|Floor lamp, brass/white|149|~34x~34x~155|lamp|#fff2dc,#c39a4e|arstid-floor-lamp-brass-white-40321320
@@ -429,11 +430,14 @@ FLYGHÖJD|Floor lamp, brass/green-grey|199|~32x~32x~150|lamp|gg,#c39a4e|flyghoej
 LAUTERS|Floor lamp, ash/white|229|62x62x151|lauters|#f6f3ea,ash|lauters-floor-lamp-ash-white-40405046
 KLÖVING|Floor lamp, anthracite|169|~42x~28x147|kloving|#2e3033|kloeving-floor-lamp-anthracite-20573559
 HEKTAR|Floor lamp, dark grey|259|~40x~40x~180|lamp|#4a4c50,an|hektar-floor-lamp-dark-grey-60216549
+REGNSKUR / SKAFTET|Arched floor lamp, turquoise/black|295|~169x~52x214|arch|#8fadb5,#1f2022|regnskur-skaftet-floor-lamp-arched-turquoise-black-s59535830
+HEKTAR|Floor lamp with 3 spots, brown-red|299|~50x~30x176|hektar3|#96443a|hektar-floor-lamp-with-3-spot-brown-red-40577467
 UPPVIND|Floor lamp, brass/white|299|~38x~38x150|lamp|#fff2dc,#c39a4e|uppvind-floor-lamp-brass-plated-white-60488291
 NYFORS|Floor lamp, nickel/white|299|~42x~42x~155|lamp|#fff6ea,st|nyfors-floor-lamp-nickel-plated-white-10303110
 VARPTROSS|Floor lamp, bamboo|349|~45x~45x118|column|#e9c58c,bam|varptross-floor-lamp-bamboo-20601227
 MOSSPLYM|Floor uplighter, white glass/oak|349|~32x~32x180|uplight|w,oak|mossplym-floor-uplighter-reading-lamp-opal-white-glass-oak-80601248
-SIMRISHAMN|Floor lamp, chrome/white glass|399|~34x~34x~150|globe|#fff2d6,st|simrishamn-floor-lamp-chrome-plated-opal-white-glass-50437768
+STOCKHOLM 2025|Floor lamp 159 cm, white textile/brass-plated|399|50x50x159|slab|#f3f1e8,#a08a57,#c4baa4|stockholm-2025-floor-lamp-white-textile-brass-plated-40585924
+SIMRISHAMN|Floor lamp, chrome/white glass|399|~34x30x158|trio|#fbf7ee,#c4c8cc|simrishamn-floor-lamp-chrome-plated-opal-white-glass-50437768
 # tlamp|Table lamps
 BARLAST|Table lamp, black/white|25|~18x~18x31|lamp|#fbf7ee,bk|barlast-table-lamp-black-white-80504563|q1
 STRANDAD|Table lamp, white/black|29|~18x~18x29|lamp|#fbf7ee,bk|strandad-table-lamp-white-black-40594848|q1

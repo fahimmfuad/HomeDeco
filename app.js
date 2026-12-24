@@ -23,7 +23,7 @@ R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=TH
 const scene=new THREE.Scene,cam=new THREE.PerspectiveCamera(28,1,.5,120),ctl=new THREE.OrbitControls(cam,cv);
 ctl.enableDamping=false;ctl.maxPolarAngle=1.35;ctl.minDistance=3;ctl.maxDistance=60;ctl.mouseButtons.RIGHT=THREE.MOUSE.PAN;
 const hemi=new THREE.HemisphereLight('#ffffff','#e8c79a',.56),sun=new THREE.DirectionalLight('#fff3df',.72);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(hemi,sun,sun.target);
-const bulbs=[0,1,2,3,4].map(()=>{const l=new THREE.PointLight('#ffc987',0,5.5,1.6);scene.add(l);return l});
+const bulbs=[...Array(8)].map(()=>{const l=new THREE.PointLight('#ffc987',0,5.5,1.6);scene.add(l);return l});
 const shell=new THREE.Group,furn=new THREE.Group;scene.add(shell,furn);
 const mark=new THREE.Group;mark.visible=false;scene.add(mark);const mm=new THREE.MeshBasicMaterial({color:'#c5321d',depthTest:false,transparent:true}),bars=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,.01,1),mm);m.renderOrder=9;mark.add(m);return m});
 let dirty=true;const draw=()=>dirty=true;ctl.addEventListener('change',()=>{cut();draw()});
@@ -85,11 +85,16 @@ const eta=1e-3;
 function ext(p,r){const a=r*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return[(p.w*c+p.d*s)/2,(p.w*s+p.d*c)/2]}
 function place(){furn.clear();let n=0;const used=new Set;bulbs.forEach(b=>b.intensity=0);S.items.forEach((it,i)=>{const p=BY[it[0]];if(!p)return;const g=model(it[0]);g.userData.item=i;g.rotation.y=it[3]*Math.PI/180;
     let y=p.t=='rug'?.002+i*eta*.3:0;if(onTop(p)){const b=under(it);if(b){y=topOf(BY[b[0]]);used.add(b)}}
-    g.position.set(it[1],y,it[2]);furn.add(g);if(night&&/^(light|tlamp)$/.test(p.cat)&&n<5){const b=bulbs[n++];const[u,h,v]=g.userData.bulb||[0,Math.min(p.h+.1,1.8-y),0],[bx,bz]=spin(u,v,it[3]);b.position.set(it[1]+bx,y+h,it[2]+bz);b.intensity=1.7}});
+    g.position.set(it[1],y,it[2]);furn.add(g);if(night&&/^(light|tlamp)$/.test(p.cat)&&n<8){const b=bulbs[n++];const[u,h,v]=g.userData.bulb||[0,Math.min(p.h+.1,1.8-y),0],[bx,bz]=spin(u,v,it[3]);b.position.set(it[1]+bx,y+h,it[2]+bz);b.intensity=1.7}});
   // clear the laptop, fruit bowl or book off anything that holds a TV, lamp or plant
   furn.children.forEach(g=>{if(used.has(S.items[g.userData.item]))g.traverse(o=>{if(o.userData.deco)o.visible=false})});
+  // lamp shades glow more in the evening
+  for(const k in mats){const m=mats[k];if(m.emissive.getHex())m.emissiveIntensity=(m.userData.glow??=m.emissiveIntensity)*(night?2.2:1)}
   R.shadowMap.needsUpdate=true;outline();draw()}
-function hit(a,b,m=.02){const p=BY[a[0]],q=BY[b[0]],A=ext(p,a[3]),B=ext(q,b[3]);return Math.abs(a[1]-b[1])<A[0]+B[0]-m&&Math.abs(a[2]-b[2])<A[1]+B[1]-m}
+// Lamps with a long arm only take up floor space at the base, so they can reach over a sofa. Values: base offset to the right, base width.
+const FOOT={arch:[.605,.48],pslamp:[.165,.28]};
+function foot(it){const p=BY[it[0]],f=FOOT[p.t];if(!f)return[it[1],it[2],ext(p,it[3])];const[x,z]=spin(f[0],0,it[3]);return[it[1]+x,it[2]+z,ext({w:f[1],d:f[1]},it[3])]}
+function hit(a,b,m=.02){const[x,z,A]=foot(a),[u,v,B]=foot(b);return Math.abs(x-u)<A[0]+B[0]-m&&Math.abs(z-v)<A[1]+B[1]-m}
 // TVs, table lamps and small plants stand on any of these, as long as it is not too tall
 const onTop=p=>p.t=='tv'||!!p.o.q,flatT=p=>p.t=='rug'||onTop(p),TOP=/^(bench|drawers|table|round|tulip|night|desk|deskt|ldesk|cab|block|island|counter|vanity|shelf|cubby|glass|half|rack)$/;
 const holds=q=>TOP.test(q.t)&&q.h<1.5,topOf=q=>q.t=='vanity'?q.h-.1:q.h;
