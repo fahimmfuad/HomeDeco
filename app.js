@@ -1,7 +1,7 @@
 {
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),usd=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),rm=n=>'RM'+n.toLocaleString('en-MY');
 const T=.12,WH=2.4,LOW=.14,CAP='#fffaf0',OUT='#f3dcc0';
-let S=null,player='',screen='start',sel=-1,room='',wallSel='',doorSel=0,tab='shop',cat='sofa',query='',scope='room',lowWalls=false,topView=false,night=false,homes=[],hist=[],hi=-1;
+let S=null,player='',screen='start',sel=-1,room='',wallSel='',doorSel=0,tab='shop',cat='sofa',query='',more=false,scope='room',lowWalls=false,topView=false,night=false,homes=[],hist=[],hi=-1;
 
 /* ---------- state ---------- */
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('homedeco-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('homedeco-'+k,JSON.stringify(v))}catch{}}};
@@ -13,7 +13,7 @@ const wallCol=(r,side)=>S.walls[r+':'+side]||S.rooms[r].wall;
 const total=s=>s.items.reduce((a,i)=>a+(BY[i[0]]?.p||0),0);
 const snap=()=>JSON.stringify(S);
 function commit(){hist=hist.slice(0,hi+1);const s=snap();if(hist[hi]!==s){hist.push(s);if(hist.length>80)hist.shift();hi=hist.length-1}changed()}
-function changed(){if(screen=='edit')store.set('draft',{player,state:S});$('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1;$('total').textContent=usd(total(S))}
+function changed(){if(screen=='edit')store.set('draft',{player,state:S});$('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1;$('total').textContent=rm(total(S))}
 function step(d){if(!hist[hi+d])return;hi+=d;S=JSON.parse(hist[hi]);sel=-1;$('title').value=S.title;build();changed();panel();tool()}
 
 /* ---------- 3D scene ---------- */
@@ -84,13 +84,14 @@ function cut(){const v=cam.position.clone().sub(ctl.target),l=Math.hypot(v.x,v.z
 const eta=1e-3;
 function ext(p,r){const a=r*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return[(p.w*c+p.d*s)/2,(p.w*s+p.d*c)/2]}
 function place(){furn.clear();let n=0;bulbs.forEach(b=>b.intensity=0);S.items.forEach((it,i)=>{const p=BY[it[0]];if(!p)return;const g=model(it[0]);g.userData.item=i;g.rotation.y=it[3]*Math.PI/180;
-    let y=p.t=='rug'?.002+i*eta*.3:0;if(p.t=='tv'){const b=S.items.find(o=>BY[o[0]]&&/bench|drawers|table/.test(BY[o[0]].t)&&hit(it,o));if(b)y=BY[b[0]].h}
-    g.position.set(it[1],y,it[2]);furn.add(g);if(night&&p.cat=='light'&&n<5){const b=bulbs[n++];b.position.set(it[1],Math.min(p.h,1.7),it[2]);b.intensity=1.7}});
+    let y=p.t=='rug'?.002+i*eta*.3:0;if(onTop(p)){const b=under(it);if(b)y=BY[b[0]].h}
+    g.position.set(it[1],y,it[2]);furn.add(g);if(night&&p.cat=='light'&&n<5){const b=bulbs[n++];b.position.set(it[1],Math.min(y+p.h+.1,1.8),it[2]);b.intensity=1.7}});
   R.shadowMap.needsUpdate=true;outline();draw()}
 function hit(a,b,m=.02){const p=BY[a[0]],q=BY[b[0]],A=ext(p,a[3]),B=ext(q,b[3]);return Math.abs(a[1]-b[1])<A[0]+B[0]-m&&Math.abs(a[2]-b[2])<A[1]+B[1]-m}
-const flatT=p=>p.t=='rug'||p.t=='tv';
+const onTop=p=>p.t=='tv'||p.o.q,flatT=p=>p.t=='rug'||onTop(p),TOP=/^(bench|drawers|table|round|tulip|night|desk|deskt|ldesk|cab|block|island|counter)$/;
+const under=it=>S.items.find(o=>BY[o[0]]&&TOP.test(BY[o[0]].t)&&BY[o[0]].h<1.3&&hit(it,o,.06));
 function clash(it,skip){const p=BY[it[0]];if(flatT(p))return null;return S.items.find((o,i)=>i!=skip&&BY[o[0]]&&!flatT(BY[o[0]])&&hit(it,o,tuck(p,BY[o[0]])?.45:.03))}
-const tuck=(a,b)=>(a.t=='chair'&&/^(table|tulip|round|desk|island)$/.test(b.t))||(b.t=='chair'&&/^(table|tulip|round|desk|island)$/.test(a.t));
+const SEAT=/^(chair|shell|soft|office|stool|barstool)$/,TAB=/^(table|tulip|round|desk|deskt|ldesk|island)$/,tuck=(a,b)=>(SEAT.test(a.t)&&TAB.test(b.t))||(SEAT.test(b.t)&&TAB.test(a.t));
 function keepIn(it){const r=roomAt(it[1],it[2])||S&&nearest(it[1],it[2]),e=ext(BY[it[0]],it[3]),g=T/2+.005,k=(v,a,b,h)=>b-a<2*h?(a+b)/2:Math.max(a+h,Math.min(b-h,v));
   it[1]=k(it[1],r[2]+g,r[2]+r[4]-g,e[0]);it[2]=k(it[2],r[3]+g,r[3]+r[5]-g,e[1]);return it}
 const nearest=(x,z)=>APTS[S.apt].rooms.map(r=>[r,Math.hypot(Math.max(r[2]-x,0,x-r[2]-r[4]),Math.max(r[3]-z,0,z-r[3]-r[5]))]).sort((a,b)=>a[1]-b[1])[0][0];
@@ -130,26 +131,29 @@ function select(i){sel=i;if(i>=0){const r=roomAt(S.items[i][1],S.items[i][2]);if
 
 /* ---------- placing furniture ---------- */
 function spot(id){const p=BY[id],A=APTS[S.apt],rs=room?[A.rooms.find(r=>r[0]==room)]:[...A.rooms].sort((a,b)=>score(b)-score(a));
-  function score(r){const k=r[0];return({bed:/bed/,bath:/bath/,kitchen:/kitchen/}[p.cat]?.test(k)?9:0)+(/night|wardrobe|drawers/.test(p.t)&&/bed/.test(k)?8:0)+(p.t=='desk'&&/study|bed/.test(k)?(k=='study'?9:7):0)+(k=='living'?5:0)}
+  function score(r){const k=r[0];return({bed:/bed/,bunk:/bed[23]/,kids:/bed[23]/,ward:/bed/,draw:/bed/,bath:/bath/,kitchen:/kitchen/,hall:/entry|hall/}[p.cat]?.test(k)?9:0)+(/desk|office/.test(p.t)&&/study|bed/.test(k)?(k=='study'?9:7):0)+(k=='living'?5:0)}
   const bare=(q,ro,o)=>{const x=ro==90?q[2]-.1:ro==-90?q[2]+q[4]+.1:q[2]+q[4]/2+o,z=ro==0?q[3]-.1:ro==180?q[3]+q[5]+.1:q[3]+q[5]/2+o,k=rid(x,z);return A.open.includes(q[0]+'|'+k)||A.open.includes(k+'|'+q[0])};
   const block=(it)=>A.doors.some(([x,z,d,w])=>{const e=ext(p,it[3]),bw=d=='h'?w/2:.75,bd=d=='h'?.75:w/2;return Math.abs(x-it[1])<e[0]+bw-.02&&Math.abs(z-it[2])<e[1]+bd-.02});
   const ok=it=>{const[x,z]=[it[1],it[2]];keepIn(it);return Math.abs(x-it[1])<.02&&Math.abs(z-it[2])<.02&&!clash(it,-1)&&!block(it)};
   for(const r of rs){const[, ,x,z,w,d]=r,cx=x+w/2,cz=z+d/2,g=T/2+.01;
     if(p.t=='rug'){const f=(w<d)==(p.w<p.d)?0:90;return keepIn([id,cx,cz,f])}
-    if(p.t=='tv'){const b=S.items.find(o=>BY[o[0]]?.t=='bench'&&roomAt(o[1],o[2])==r&&!S.items.some(q=>BY[q[0]]?.t=='tv'&&hit(q,o)));if(b)return[id,b[1],b[2],b[3]]}
-    if(p.t=='chair')for(const t of S.items)if(BY[t[0]]&&/^(table|tulip|desk)$/.test(BY[t[0]].t)&&BY[t[0]].h>.6&&roomAt(t[1],t[2])==r){const q=BY[t[0]],a=t[3]*Math.PI/180,L=q.w>1.25&&q.t!='desk',o=q.w/4,D=q.d/2+p.d/2-.12,W=q.w/2+p.d/2-.12;
-      for(const[u,v,ro]of q.t=='desk'?[[0,D,180]]:[...(L?[[-o,D,180],[o,D,180],[-o,-D,0],[o,-D,0]]:[[0,D,180],[0,-D,0]]),[-W,0,90],[W,0,-90]]){const it=[id,t[1]+u*Math.cos(a)+v*Math.sin(a),t[2]-u*Math.sin(a)+v*Math.cos(a),(t[3]+ro+360)%360];if(ok(it))return it}}
+    if(onTop(p)){const b=S.items.find(o=>{const q=BY[o[0]];return q&&(p.t=='tv'?q.t=='bench':TOP.test(q.t)&&q.h<1.1)&&roomAt(o[1],o[2])==r&&!S.items.some(z=>BY[z[0]]&&onTop(BY[z[0]])&&hit(z,o))});
+      if(b){const q=BY[b[0]],a=b[3]*Math.PI/180,u=p.t=='tv'?0:Math.max(0,q.w/2-p.w/2-.05)*(q.w>.8?1:.3);return[id,b[1]+u*Math.cos(a),b[2]-u*Math.sin(a),b[3]]}
+      if(!room)continue}
+    if(SEAT.test(p.t))for(const t of S.items){const q=BY[t[0]];if(!q||roomAt(t[1],t[2])!=r)continue;const work=/desk/.test(q.t),bar=q.h>.88;if(!(p.t=='office'?work:p.h>.6&&/stool/.test(p.t)?bar&&TAB.test(q.t):/^(table|tulip|desk|deskt)$/.test(q.t)&&q.h>.6&&!bar))continue;
+      const a=t[3]*Math.PI/180,L=q.w>1.25&&!work,o=q.w/4,D=q.d/2+p.d/2-.12,W=q.w/2+p.d/2-.12;
+      for(const[u,v,ro]of work?[[0,q.t=='ldesk'?.1:D,180]]:[...(L?[[-o,D,180],[o,D,180],[-o,-D,0],[o,-D,0]]:[[0,D,180],[0,-D,0]]),[-W,0,90],[W,0,-90]]){const it=[id,t[1]+u*Math.cos(a)+v*Math.sin(a),t[2]-u*Math.sin(a)+v*Math.cos(a),(t[3]+ro+360)%360];if(ok(it))return it}}
     const mid=/^(table|round|tulip|island)$/.test(p.t);if(mid)for(let k=0;k<1.6;k+=.2)for(let a=0;a<8;a++){const it=[id,cx+Math.cos(a*.785)*k,cz+Math.sin(a*.785)*k,w<d&&p.w>p.d?90:0];if(ok(it))return it}
     const c=[];for(const[ro,len]of[[0,w],[90,d],[180,w],[-90,d]]){const L=len/2-p.w/2-g;if(L<0)continue;for(let k=0;k<=L+.001;k+=.12)for(const s of k?[1,-1]:[1]){const o=s*k,b=p.d/2+g;c.push([(p.w<.7?L-k:k)+(len<p.w*1.2?.3:0)+(bare(r,ro,o)?4:0),ro==0?[id,cx+o,z+b,0]:ro==180?[id,cx+o,z+d-b,180]:ro==90?[id,x+b,cz+o,90]:[id,x+w-b,cz+o,-90]])}}
     c.sort((a,b)=>a[0]-b[0]);for(const[,it]of c)if(ok(it))return it}
-  return null}
+  return onTop(p)&&!room?(room='living',(v=>(room='',v))(spot(id))):null}
 function add(id){let it=spot(id);const p=BY[id];if(!it){const r=room?APTS[S.apt].rooms.find(q=>q[0]==room):APTS[S.apt].rooms.find(q=>q[0]=='living');it=keepIn([id,r[2]+r[4]/2,r[3]+r[5]/2,0]);say(`No free spot for ${p.n}. It's in the middle, so drag it where you want.`)}
   else say(`${p.n} added to ${roomAt(it[1],it[2])[1].toLowerCase()}`);it3(it);S.items.push(it);select(S.items.length-1);place();commit()}
 function turn(d){const it=S.items[sel];it[3]=(it[3]+d+360)%360;keepIn(it);it3(it);place();commit();tool()}
 function remove(){const n=BY[S.items[sel][0]].n;S.items.splice(sel,1);sel=-1;place();commit();tool();say(n+' removed')}
 function copy(){const id=S.items[sel][0],r=S.items[sel][3],k=room;room=roomAt(S.items[sel][1],S.items[sel][2])[0];add(id);room=k}
 function tool(){const t=$('tool'),it=S&&S.items[sel];t.hidden=!it||screen!='edit';if(t.hidden)return;const p=BY[it[0]],c=clash(it,sel);
-  t.innerHTML=`<p><b>${esc(p.n)}</b><span>${c?'Overlaps '+esc(BY[c[0]].n):p.p?usd(p.p):'Free'}</span></p><div><button data-a="l">Turn left</button><button data-a="r">Turn right</button><button data-a="c">Copy</button><button data-a="d">Remove</button><button data-a="x">Done</button></div>`}
+  t.innerHTML=`<p><b>${esc(p.n)}</b><span>${c?'Overlaps '+esc(BY[c[0]].n):p.p?rm(p.p):'Free'}</span></p><div><button data-a="l">Turn left</button><button data-a="r">Turn right</button><button data-a="c">Copy</button><button data-a="d">Remove</button><button data-a="x">Done</button></div>`}
 $('tool').onclick=e=>({l:()=>turn(45),r:()=>turn(-45),c:copy,d:remove,x:()=>select(-1)})[e.target.dataset.a]?.();
 let tt;function say(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeout(tt);tt=setTimeout(()=>t.className='',2600)}
 
@@ -164,24 +168,28 @@ function plan(s){const A=APTS[s.apt],col=v=>/^#[0-9a-f]{3,8}$/i.test(v)?v:'#ddd'
   return`<svg class="plan" viewBox="-.2 -.2 ${A.w+.4} ${A.d+.4}" aria-hidden="true">${A.rooms.map(([id,,x,z,w,d])=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="${FLOORS.find(f=>f[0]==s.rooms[id]?.floor)?.[2]||'#d3ab78'}"/><rect x="${x+.17}" y="${z+.17}" width="${w-.34}" height="${d-.34}" fill="none" stroke="${col(s.rooms[id]?.wall)}" stroke-width=".2"/>`).join('')}${[...s.items].sort((a,b)=>(BY[b[0]]?.t=='rug')-(BY[a[0]]?.t=='rug')).map(i=>{const p=BY[i[0]];return p?`<rect x="${-p.w/2}" y="${-p.d/2}" width="${p.w}" height="${p.d}" rx=".08" fill="${p.c[0]}" stroke="#0004" stroke-width=".04" transform="translate(${+i[1]} ${+i[2]}) rotate(${-i[3]})"/>`:''}).join('')}${A.rooms.map(([,,x,z,w,d])=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="none" stroke="#33122f" stroke-width=".1"/>`).join('')}</svg>`}
 
 /* ---------- side panel ---------- */
-const inch=p=>{const[w,d,h]=p.inch,q=[];if(!p.e.includes('w'))q.push(Math.round(w)+' W');if(!p.e.includes('d'))q.push(Math.round(d)+' D');if(!p.e.includes('h'))q.push(Math.round(h)+' H');return q.length&&p.t!='rug'?q.join(' × ')+' in':''};
+const size=p=>{const q=p.cm.map((v,i)=>v[0]=='~'?'':v+(p.t=='rug'?'':' '+'WDH'[i])).filter(Boolean).slice(0,p.t=='rug'?2:3);return q.length?q.join(' × ')+' cm':''};
+// Product pictures are drawn two per frame so that long lists open at once
+let pq=[];function lazy(){pq=[...document.querySelectorAll('img[data-pic]')];if(pq.length)requestAnimationFrame(pump)}
+function pump(){for(let i=0;i<2&&pq.length;i++){const m=pq.shift();if(m.isConnected&&m.dataset.pic){m.src=pic(m.dataset.pic);m.removeAttribute('data-pic')}}if(pq.length)requestAnimationFrame(pump)}
+const img=id=>pics[id]?`<img alt="" src="${pics[id]}">`:`<img alt="" data-pic="${id}" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">`;
 const sw=(arr,cur,act)=>`<div class="sw">${arr.map(([n,c])=>`<button data-${act}="${c}" aria-pressed="${c==cur}"><i style="background:${c||'repeating-linear-gradient(45deg,#fff 0 6px,#ddd 6px 12px)'}"></i>${n}</button>`).join('')}</div>`;
 function chips(){$('rooms').innerHTML=[['','Whole home'],...APTS[S.apt].rooms].map(r=>`<button data-r="${r[0]}" aria-pressed="${r[0]==room}">${r[1]}</button>`).join('');$('rooms').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 function shopGrid(){const q=query.trim().toLowerCase(),norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const L=ITEMS.filter(i=>q?norm(i.n+' '+i.s+' '+CATS.find(c=>c[0]==i.cat)[1]).includes(norm(q)):i.cat==cat);
-  $('grid').innerHTML=L.map(p=>`<button class="card" data-add="${p.id}"><img alt="" src="${pic(p.id)}"><b>${esc(p.n)}</b><span>${esc(p.s)}</span><small>${inch(p)}</small><strong>${p.p?usd(p.p):'Free'}</strong></button>`).join('')||'<p>Nothing matches. Try "sofa", "lamp" or "white".</p>'}
+  const n=more?L.length:40;$('grid').innerHTML=L.slice(0,n).map(p=>`<button class="card" data-add="${p.id}">${img(p.id)}<b>${esc(p.n)}</b><span>${esc(p.s)}</span><small>${size(p)}</small><strong>${p.p?rm(p.p):'Free'}</strong></button>`).join('')||'<p>Nothing matches. Try "sofa", "lamp" or "white".</p>';$('more').hidden=L.length<=n;$('more').textContent=`Show all ${L.length}`;$('count').textContent=q?`${L.length} found`:'';lazy()}
 function panel(){if(screen!='edit')return;$('tabs').innerHTML=[['shop','Furnish'],['paint','Paint'],['floor','Floors'],['doors','Doors'],['list','List']].map(t=>`<button data-t="${t[0]}" aria-selected="${tab==t[0]}">${t[1]}</button>`).join('');
   const P=$('panel'),A=APTS[S.apt],R1=A.rooms.find(r=>r[0]==room);
-  if(tab=='shop'){P.innerHTML=`<input id="q" type="search" placeholder="Search furniture" aria-label="Search furniture" value="${esc(query)}"><div class="cats">${CATS.map(c=>`<button data-c="${c[0]}" aria-pressed="${!query&&c[0]==cat}">${c[1]}</button>`).join('')}</div><div id="grid" class="grid"></div>`;shopGrid();$('q').oninput=e=>{query=e.target.value;P.querySelectorAll('.cats button').forEach(b=>b.setAttribute('aria-pressed',!query&&b.dataset.c==cat));shopGrid()}}
+  if(tab=='shop'){P.innerHTML=`<input id="q" type="search" placeholder="Search furniture" aria-label="Search furniture" value="${esc(query)}"><select id="cat" aria-label="Category">${CATS.map(c=>`<option value="${c[0]}" ${c[0]==cat?'selected':''}>${c[1]} (${ITEMS.filter(i=>i.cat==c[0]).length})</option>`).join('')}</select><small id="count"></small><div id="grid" class="grid"></div><button id="more" data-more="1"></button>`;shopGrid();$('q').oninput=e=>{query=e.target.value;more=false;shopGrid()};$('cat').onchange=e=>{cat=e.target.value;query=$('q').value='';more=false;shopGrid();P.scrollTop=0}}
   if(tab=='paint'){const sc=room?(scope=='wall'&&!wallSel?'room':scope):'all',cur=sc=='wall'?wallCol(...wallSel.split(':')):room?S.rooms[room].wall:'';
     P.innerHTML=`<h3>Paint ${sc=='all'?'every room':sc=='wall'?'one wall in the '+R1[1].toLowerCase():'the '+R1[1].toLowerCase()}</h3><div class="seg"><button data-s="wall" aria-pressed="${sc=='wall'}" ${wallSel?'':'disabled'}>This wall</button><button data-s="room" aria-pressed="${sc=='room'}" ${room?'':'disabled'}>This room</button><button data-s="all" aria-pressed="${sc=='all'}">Whole home</button></div><p style="margin:10px 0"><small>${room?'Tap another wall in the picture to switch.':'Tap a wall in the picture to paint just that wall or room.'}</small></p>${sw(PAINT,cur,'p')}<label class="own" for="own"><input type="color" id="own" value="${cur||'#f5f2ec'}">Mix your own color</label>`;$('own').onchange=e=>paint(e.target.value)}
   if(tab=='floor'){P.innerHTML=`<h3>Floor for ${R1?'the '+R1[1].toLowerCase():'every room'}</h3><p style="margin-bottom:10px"><small>Tap a floor in the picture to pick a room.</small></p><div class="sw">${FLOORS.map(f=>`<button data-f="${f[0]}" aria-pressed="${room&&S.rooms[room].floor==f[0]}"><i style="background-image:url(${floorPic(f[0])})"></i>${f[1]}</button>`).join('')}</div>`}
   if(tab=='doors'){const d=A.doors[doorSel]?doorSel:doorSel=0,cur=door(d);P.innerHTML=`<h3>Which door</h3><div class="seg">${A.doors.map((q,i)=>`<button data-d="${i}" aria-pressed="${i==d}">${esc(doorName(q,i))}</button>`).join('')}</div><h3>Style</h3><div class="seg">${DOORS.filter(s=>d||s[0]!='none').map(s=>`<button data-ds="${s[0]}" aria-pressed="${s[0]==cur.s}">${s[1]}</button>`).join('')}</div><h3>Color</h3>${sw(DCOL,cur.c,'dc')}<p style="margin-top:12px"><button data-every="1">Use this on every inside door</button></p><h3>Curtains</h3>${sw(CURT,S.curt,'cu')}`}
-  if(tab=='list'){const m={};S.items.forEach(i=>{if(BY[i[0]]?.p)m[i[0]]=(m[i[0]]||0)+1});const k=Object.keys(m);P.innerHTML=k.length?`<div class="sum"><span>Total</span><span>${usd(total(S))}</span></div>${k.map(id=>{const p=BY[id];return`<div class="row"><img alt="" src="${pic(id)}"><div><b>${esc(p.n)}</b>${m[id]>1?' × '+m[id]:''}<span>${esc(p.s)}</span><a href="https://www.ikea.com/us/en/p/${p.u}/" target="_blank" rel="noopener">See on IKEA</a></div><b>${usd(p.p*m[id])}</b></div>`}).join('')}<p style="margin-top:12px"><small>Prices are from ikea.com/us, October to December 2026. Check the product page before you buy.</small></p>`:'<h3>Your shopping list is empty</h3><p>Every IKEA piece you place shows up here with its price and a link.</p>'}}
+  if(tab=='list'){const m={};S.items.forEach(i=>{const p=BY[i[0]];if(p?.p)m[p.id]=(m[p.id]||0)+1});const k=Object.keys(m);P.innerHTML=k.length?`<div class="sum"><span>Total</span><span>${rm(total(S))}</span></div>${k.map(id=>{const p=BY[id];return`<div class="row">${img(id)}<div><b>${esc(p.n)}</b>${m[id]>1?' × '+m[id]:''}<span>${esc(p.s)}</span><a href="https://www.ikea.com/my/en/p/${p.u}/" target="_blank" rel="noopener">See on IKEA</a></div><b>${rm(p.p*m[id])}</b></div>`}).join('')}<p style="margin-top:12px"><small>Prices are from ikea.com/my, late September to December 2026. Check the product page for price and stock before you buy.</small></p>`:'<h3>Your shopping list is empty</h3><p>Every IKEA piece you place shows up here with its price and a link.</p>';lazy()}}
 const fp={};function floorPic(id){return fp[id]??=(()=>{const c=document.createElement('canvas');c.width=152;c.height=92;c.getContext('2d').drawImage(floorMat(id).map.image,0,0,380,230,0,0,152,92);return c.toDataURL('image/jpeg',.85)})()}
 function doorName([x,z,d],i){if(!i)return'Front door';const a=d=='h'?[rid(x,z-.1),rid(x,z+.1)]:[rid(x-.1,z),rid(x+.1,z)],n=a.find(r=>!/entry|hall|living/.test(r))||a[0];return APTS[S.apt].rooms.find(r=>r[0]==n)[1]}
 function paint(c){const sc=room?(scope=='wall'&&!wallSel?'room':scope):'all';if(sc=='wall')S.walls[wallSel]=c;else{for(const r of sc=='room'?[room]:Object.keys(S.rooms)){S.rooms[r].wall=c;for(const k in S.walls)if(k.startsWith(r+':'))delete S.walls[k]}}build();commit();panel()}
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,y=$('panel').scrollTop,re=()=>{build();commit();panel();$('panel').scrollTop=y};
-  if(d.add)add(d.add);else if(d.c){cat=d.c;query='';const x=b.parentNode.scrollLeft;panel();$('panel').querySelector('.cats').scrollLeft=x}else if(d.s){if(d.s=='all'){room='';wallSel='';chips();cut();draw()}scope=d.s=='all'?'room':d.s;panel()}else if(d.p){paint(d.p);$('panel').scrollTop=y}
+  if(d.add)add(d.add);else if(d.more){more=true;shopGrid()}else if(d.s){if(d.s=='all'){room='';wallSel='';chips();cut();draw()}scope=d.s=='all'?'room':d.s;panel()}else if(d.p){paint(d.p);$('panel').scrollTop=y}
   else if(d.f){(room?[room]:Object.keys(S.rooms)).forEach(r=>S.rooms[r].floor=d.f);re()}else if(d.d){doorSel=+d.d;panel()}
   else if(d.ds){S.doors[doorSel]={...door(doorSel),s:d.ds};re()}else if(d.dc){S.doors[doorSel]={...door(doorSel),c:d.dc};re()}
   else if(d.every){const v=door(doorSel);APTS[S.apt].doors.forEach((_,i)=>{if(i)S.doors[i]={...v}});re();say('Every inside door updated')}else if(d.cu!==undefined){S.curt=d.cu;re()}};
@@ -204,7 +212,7 @@ function save(){const s=JSON.parse(snap()),at=Date.now(),old=homes.find(h=>h.id=
   const h={id:s.id,title:s.title,player,at,state:s,past};homes=[h,...homes.filter(x=>x.id!=s.id)];store.set('homes',homes);say('Saved to My homes on this device')}
 const when=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const pcs=s=>{const n=s.items.length;return n+(n==1?' piece':' pieces')};
-function list(){$('list').innerHTML=homes.map(h=>`<div class="home">${plan(h.state)}<div><b>${esc(h.title)}</b><span>${esc(h.player)} · ${APTS[h.state.apt].n} · ${pcs(h.state)} · ${usd(total(h.state))}</span><br><small>Saved ${when(h.at)}</small><div class="seg"><button class="go" data-o="${esc(h.id)}">Open</button>${h.past?.length?`<button data-h="${esc(h.id)}">History (${h.past.length})</button>`:''}<button data-x="${esc(h.id)}">Delete</button></div></div><div class="hist" id="p-${esc(h.id)}" hidden>${(h.past||[]).map((p,i)=>`<div><span>${when(p.at)} · ${pcs(p.state)} · ${usd(total(p.state))}</span><button data-o="${esc(h.id)}" data-v="${i}">Go back to this</button></div>`).join('')}</div></div>`).join('')||'<p>No saved homes yet. Press Save while you decorate and they will be listed here.</p>'}
+function list(){$('list').innerHTML=homes.map(h=>`<div class="home">${plan(h.state)}<div><b>${esc(h.title)}</b><span>${esc(h.player)} · ${APTS[h.state.apt].n} · ${pcs(h.state)} · ${rm(total(h.state))}</span><br><small>Saved ${when(h.at)}</small><div class="seg"><button class="go" data-o="${esc(h.id)}">Open</button>${h.past?.length?`<button data-h="${esc(h.id)}">History (${h.past.length})</button>`:''}<button data-x="${esc(h.id)}">Delete</button></div></div><div class="hist" id="p-${esc(h.id)}" hidden>${(h.past||[]).map((p,i)=>`<div><span>${when(p.at)} · ${pcs(p.state)} · ${rm(total(p.state))}</span><button data-o="${esc(h.id)}" data-v="${i}">Go back to this</button></div>`).join('')}</div></div>`).join('')||'<p>No saved homes yet. Press Save while you decorate and they will be listed here.</p>'}
 $('list').onclick=e=>{const d=e.target.dataset;if(d.o){const h=homes.find(x=>x.id==d.o),s=d.v?h.past[+d.v].state:h.state;$('dlg').close();player=h.player;open(JSON.parse(JSON.stringify(s)));if(d.v)say('Earlier version opened. Press Save to keep it.')}
   else if(d.h){const p=$('p-'+d.h);p.hidden=!p.hidden}else if(d.x){if(e.target.textContent=='Delete'){e.target.textContent='Tap again to delete';return}homes=homes.filter(h=>h.id!=d.x);store.set('homes',homes);list();saved();}};
 $('save').onclick=save;$('homes').onclick=()=>{list();$('dlg').showModal()};$('dx').onclick=()=>$('dlg').close();
