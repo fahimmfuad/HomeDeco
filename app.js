@@ -12,9 +12,56 @@ const door=i=>S.doors[i]||{s:'panel',c:i==0?'#c99a61':'#f6f4ef'};
 const wallCol=(r,side)=>S.walls[r+':'+side]||S.rooms[r].wall;
 const total=s=>s.items.reduce((a,i)=>a+(BY[i[0]]?.p||0),0);
 const snap=()=>JSON.stringify(S);
-function commit(){hist=hist.slice(0,hi+1);const s=snap();if(hist[hi]!==s){hist.push(s);if(hist.length>80)hist.shift();hi=hist.length-1}changed()}
-function changed(){if(screen=='edit')store.set('draft',{player,state:S});$('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1;$('total').textContent=rm(total(S))}
-function step(d){if(!hist[hi+d])return;hi+=d;S=JSON.parse(hist[hi]);sel=-1;$('title').value=S.title;build();changed();panel();tool()}
+function commit(){if(live)return shareNow();hist=hist.slice(0,hi+1);const s=snap();if(hist[hi]!==s){hist.push(s);if(hist.length>80)hist.shift();hi=hist.length-1}changed()}
+function changed(){if(screen=='edit')store.set('draft',{player,state:plain()});$('undo').disabled=live?!undos.length:hi<1;$('redo').disabled=live?!redos.length:hi>=hist.length-1;$('total').textContent=rm(total(S))}
+function step(d){if(live)return stepShared(d);if(!hist[hi+d])return;hi+=d;S=JSON.parse(hist[hi]);sel=-1;$('title').value=S.title;build();changed();panel();tool()}
+
+// the home without the marks that keep track of items in a shared room
+const plain=()=>{const s=JSON.parse(snap());s.items=s.items.map(i=>i.slice(0,4));return s};
+
+/* ---------- decorate together: this home is shared with other players while live is set ---------- */
+let live=null,base={},dragFrom=null,undos=[],redos=[],sentAt=0,joining=false;
+const others=()=>live?live.people.filter(p=>!p.me):[],holder=it=>others().find(p=>p.hold&&p.sel==it[4]);
+const busy=()=>drag?.moved?[S.items[drag.i],...drag.rs]:[];
+// send whatever is different from what the room has
+function push(){const now=Together.flat(S),d=Together.diff(base,now),was={};for(const k in d)was[k]=base[k]??null;base=now;if(Object.keys(d).length)live.send(d);return[was,d]}
+function shareNow(){const[was,d]=push(),e={};for(const k of new Set([...Object.keys(was),...Object.keys(dragFrom||{})])){const a=dragFrom?.[k]??was[k],b=base[k]??null;if(a!==b)e[k]=[a,b]}
+  dragFrom=null;if(Object.keys(e).length){undos.push(e);if(undos.length>80)undos.shift();redos=[]}changed()}
+// while a piece is being dragged the others see it move about ten times a second
+function shareDrag(){const t=performance.now();if(!live||t-sentAt<90)return;sentAt=t;const[was]=push();dragFrom??={};for(const k in was)if(!(k in dragFrom))dragFrom[k]=was[k]}
+// undo only touches your own changes, and leaves anything that someone else has changed since
+function stepShared(d){const e=(d<0?undos:redos).pop();if(!e)return;const f={...base},[from,to]=d<0?[1,0]:[0,1],back={};
+  for(const k in e)if((base[k]??null)===e[k][from]){back[k]=e[k];if(e[k][to]===null)delete f[k];else f[k]=e[k][to]}
+  if(!Object.keys(back).length){say('Someone has changed that since, so it stays');return changed()}
+  (d<0?redos:undos).push(back);const c=Together.merge(S,f);push();sel=-1;refresh(c);tool()}
+function refresh(c){if(c.shell)build();else if(c.items)place();$('title').value=S.title;changed();if(tab=='list'||c.shell&&tab!='shop')if(document.activeElement?.id!='own')panel()}
+function arrived(f){base=f;const held=S.items[sel],d=drag&&S.items[drag.i],c=Together.merge(S,f,busy());if(!c.any)return;
+  if(drag&&(drag.i=S.items.indexOf(d))<0){drag=down=dragFrom=null;ctl.enabled=true;say('Someone removed that piece')}
+  if(drag)drag.rs=drag.rs.filter(o=>S.items.includes(o));
+  sel=held?S.items.indexOf(held):-1;const typing=document.activeElement==$('title')&&$('title').value;refresh(c);if(typing!==false)$('title').value=typing;tool();looking()}
+const looking=()=>live?.look(S.items[sel]?.[4],!!drag?.moved);
+const on={home:arrived,refused(){say('That change could not be shared')},joined:n=>say(`${n} joined`),left:n=>say(`${n} left`),people(r){if(live&&r!==live)return;room2(r);tags();draw()}};
+const link=()=>location.href.split('#')[0]+'#room='+live.code;
+function begin(r){live=r;undos=[];redos=[];dragFrom=null;base=Together.flat(S);history.replaceState(null,'',link());try{sessionStorage.homedecoRoom=r.code}catch{}r.listen();room2(r);changed()}
+async function startRoom(){joining=true;room2();try{const r=await Together.start(S,player||'Player',on);if(screen!='edit')return r.leave();begin(r)}catch(e){trouble(e)}joining=false;room2()}
+async function joinRoom(code){if(joining)return;joining=true;const b=[...document.querySelectorAll('#who button,#join button')];b.forEach(x=>x.disabled=true);$('jmsg').textContent='Joining the room…';
+  try{const r=await Together.join(code,player,on),s=fresh(r.info.apt);s.items=[];Together.merge(s,r.first);s.id='r'+code+(+r.info.at||0).toString(36);open(s);begin(r);$('jmsg').textContent='';say('You joined the room')}catch(e){trouble(e)}
+  joining=false;b.forEach(x=>x.disabled=false)}
+function trouble(e){const m=e.message=='missing'?'There is no room with that code. Check it with your friend.':e.message=='offline'||e.code=='auth/network-request-failed'?'Could not reach the online service. Check your internet and try again.':/operation-not-allowed|admin-restricted/.test(e.code)?'Rooms are not set up yet: Anonymous sign-in is off in Firebase.':/permission.denied/i.test(e.code+e.message)?'Rooms are not set up yet: the database rules are not published in Firebase.':'The room could not be opened. Try again in a moment.';$('jmsg').textContent=m;$('tgmsg').textContent=m;if(screen=='edit')say(m)}
+function leaveRoom(){if(!live)return;const r=live;live=null;r.leave();history.replaceState(null,'',location.href.split('#')[0]);try{delete sessionStorage.homedecoRoom}catch{}room2();tags();draw()}
+// the button on the picture and the window behind it
+function room2(){const L=live?.people||[],b=$('together');b.hidden=typeof Together=='undefined'||!Together.ready;
+  b.innerHTML=live?`<span class="faces">${L.slice(0,4).map(p=>`<i style="background:${p.color}">${esc([...p.name][0]?.toUpperCase()||'?')}</i>`).join('')}</span>${live.online?L.length>4?L.length+' here':L.length>1?'Together':'Invite':'Reconnecting…'}`:'Play together';
+  $('tgoff').hidden=!!live;$('tgon').hidden=!live;$('tgstart').disabled=joining;$('tgstart').textContent=joining?'Opening the room…':'Share this home';
+  if(live){$('tgcode').textContent=live.code;$('tglink').value=link();$('tgwho').innerHTML=L.map(p=>`<li><i style="background:${p.color}"></i>${esc(p.name)}${p.me?' (you)':''}</li>`).join('')}}
+// a frame and a name on the piece that another player has selected
+const marks=new Map;
+function tags(){const P=others().filter(p=>p.sel);for(const[id,m]of marks)if(!P.some(p=>p.id==id)){scene.remove(m.g);m.el.remove();marks.delete(id)}
+  for(const p of P){let m=marks.get(p.id);if(!m){m={g:new THREE.Group,el:document.createElement('span'),b:[0,1,2,3].map(()=>new THREE.Mesh(mark.children[0].geometry,new THREE.MeshBasicMaterial({color:p.color,depthTest:false,transparent:true})))};m.b.forEach(b=>{b.renderOrder=8;m.g.add(b)});scene.add(m.g);m.el.className='tag';m.el.style.background=p.color;m.el.textContent=p.name;$('tags').append(m.el);marks.set(p.id,m)}m.key=p.sel}
+  aroundThem()}
+function aroundThem(){for(const m of marks.values()){const it=S.items.find(i=>i[4]==m.key);m.g.visible=!!it;m.at=null;if(it){ring(m.g,m.b,it);m.at=new THREE.Vector3(it[1],m.g.position.y+BY[it[0]].h,it[2])}}}
+const spotOn=new THREE.Vector3;
+function moveTags(){for(const m of marks.values()){const show=m.at&&screen=='edit';m.el.hidden=!show;if(show){spotOn.copy(m.at).project(cam);m.el.style.transform=`translate(-50%,-100%) translate(${(spotOn.x+1)/2*cv.clientWidth}px,${(1-spotOn.y)/2*cv.clientHeight-6}px)`}}}
 
 /* ---------- 3D scene ---------- */
 const cv=$('cv');let R;
@@ -27,7 +74,7 @@ const bulbs=[...Array(8)].map(()=>{const l=new THREE.PointLight('#ffc987',0,5.5,
 const shell=new THREE.Group,furn=new THREE.Group;scene.add(shell,furn);
 const mark=new THREE.Group;mark.visible=false;scene.add(mark);const mm=new THREE.MeshBasicMaterial({color:'#c5321d',depthTest:false,transparent:true}),bars=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,.01,1),mm);m.renderOrder=9;mark.add(m);return m});
 let dirty=true;const draw=()=>dirty=true;ctl.addEventListener('change',()=>{cut();draw()});
-(function loop(){requestAnimationFrame(loop);if(dirty){dirty=false;R.render(scene,cam)}})();
+(function loop(){requestAnimationFrame(loop);if(dirty){dirty=false;R.render(scene,cam);moveTags()}})();
 
 let segs=[],posts=[];
 const roomAt=(x,z)=>APTS[S.apt].rooms.find(r=>x>r[2]&&x<r[2]+r[4]&&z>r[3]&&z<r[3]+r[5]);
@@ -90,7 +137,7 @@ function place(){furn.clear();let n=0;const used=new Set;bulbs.forEach(b=>b.inte
   furn.children.forEach(g=>{if(used.has(S.items[g.userData.item]))g.traverse(o=>{if(o.userData.deco)o.visible=false})});
   // lamp shades glow more in the evening
   for(const k in mats){const m=mats[k];if(m.emissive.getHex())m.emissiveIntensity=(m.userData.glow??=m.emissiveIntensity)*(night?2.2:1)}
-  R.shadowMap.needsUpdate=true;outline();draw()}
+  R.shadowMap.needsUpdate=true;outline();aroundThem();draw()}
 // Lamps with a long arm only take up floor space at the base, so they can reach over a sofa. Values: base offset to the right, base width.
 const FOOT={arch:[.605,.48],pslamp:[.165,.28]};
 function foot(it){const p=BY[it[0]],f=FOOT[p.t];if(!f)return[it[1],it[2],ext(p,it[3])];const[x,z]=spin(f[0],0,it[3]);return[it[1]+x,it[2]+z,ext({w:f[1],d:f[1]},it[3])]}
@@ -113,8 +160,9 @@ const SEAT=/^(chair|shell|soft|office|stool|barstool)$/,TAB=/^(table|tulip|round
 function keepIn(it){const r=roomAt(it[1],it[2])||S&&nearest(it[1],it[2]),e=ext(BY[it[0]],it[3]),g=T/2+.005,k=(v,a,b,h)=>b-a<2*h?(a+b)/2:Math.max(a+h,Math.min(b-h,v));
   it[1]=k(it[1],r[2]+g,r[2]+r[4]-g,e[0]);it[2]=k(it[2],r[3]+g,r[3]+r[5]-g,e[1]);return it}
 const nearest=(x,z)=>APTS[S.apt].rooms.map(r=>[r,Math.hypot(Math.max(r[2]-x,0,x-r[2]-r[4]),Math.max(r[3]-z,0,z-r[3]-r[5]))]).sort((a,b)=>a[1]-b[1])[0][0];
-function outline(){const it=S&&S.items[sel];mark.visible=!!it;if(!it)return;const p=BY[it[0]],w=p.w+.08,d=p.d+.08,t=.035;const on=onTop(p)&&under(it);mark.position.set(it[1],(on?topOf(BY[on[0]]):0)+.03,it[2]);mark.rotation.y=it[3]*Math.PI/180;
-  mm.color.set(clash(it,sel)?'#c5321d':'#33122f');[[w,t,0,d/2],[w,t,0,-d/2],[t,d,w/2,0],[t,d,-w/2,0]].forEach(([a,b,x,z],i)=>{bars[i].scale.set(a,1,b);bars[i].position.set(x,0,z)})}
+function outline(){const it=S&&S.items[sel];mark.visible=!!it;if(!it)return;mm.color.set(clash(it,sel)?'#c5321d':'#33122f');ring(mark,bars,it)}
+function ring(g,bars,it){const p=BY[it[0]],w=p.w+.08,d=p.d+.08,t=.035,on=onTop(p)&&under(it);g.position.set(it[1],(on?topOf(BY[on[0]]):0)+.03,it[2]);g.rotation.y=it[3]*Math.PI/180;
+  [[w,t,0,d/2],[w,t,0,-d/2],[t,d,w/2,0],[t,d,-w/2,0]].forEach(([a,b,x,z],i)=>{bars[i].scale.set(a,1,b);bars[i].position.set(x,0,z)})}
 
 /* ---------- camera ---------- */
 function frame(keep){if(!S)return;const A=APTS[S.apt],r=room&&A.rooms.find(q=>q[0]==room),bx=r?[r[2],r[3],r[2]+r[4],r[3]+r[5]]:[-.25,-.25,A.w+.25,A.d+.25],c=new THREE.Vector3((bx[0]+bx[2])/2,r?.6:.3,(bx[1]+bx[3])/2);
@@ -132,16 +180,16 @@ function aim(e){const b=cv.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.
 const seen=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
 function pick(){const h=ray.intersectObjects([furn,shell],true).filter(h=>seen(h.object));let it=null,first=h[0];for(const q of h){let o=q.object;while(o&&o.userData.item===undefined)o=o.parent;if(o){if(q===first||!it)it={i:o.userData.item,q};break}else break}
   return{it,first}}
-$('stage').addEventListener('pointerdown',e=>{if(e.target!==cv||screen!='edit'||!e.isPrimary||e.button)return;aim(e);const p=pick();down={x:e.clientX,y:e.clientY,p};
+$('stage').addEventListener('pointerdown',e=>{if(e.target!==cv||screen!='edit'||!e.isPrimary||e.button)return;aim(e);const p=pick(),by=p.it&&live&&holder(S.items[p.it.i]);if(by)return say(`${by.name} is moving this`);down={x:e.clientX,y:e.clientY,p};
   if(p.it){ctl.enabled=false;const it=S.items[p.it.i];ray.ray.intersectPlane(ground,pv);drag={i:p.it.i,dx:it[1]-pv.x,dz:it[2]-pv.z,moved:false,rs:riders(it),grab:onTop(BY[it[0]])?p.it.q.point.clone():null,y0:0};if(drag.grab){const b=under(it);drag.y0=drag.grab.y-(b?topOf(BY[b[0]]):0);drag.on=b;drag.gx=it[1]-drag.grab.x;drag.gz=it[2]-drag.grab.z}try{cv.setPointerCapture(e.pointerId)}catch{}}},true);
-cv.addEventListener('pointermove',e=>{if(!drag||!e.isPrimary)return;if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)return;if(!drag.moved){drag.moved=true;select(drag.i)}
-  aim(e);const it=S.items[drag.i];if(drag.grab&&lift(it))return place();if(!ray.ray.intersectPlane(ground,pv))return;carry(it,()=>{it[1]=pv.x+drag.dx;it[2]=pv.z+drag.dz;keepIn(it)},drag.rs);place()});
+cv.addEventListener('pointermove',e=>{if(!drag||!e.isPrimary)return;if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)return;if(!drag.moved){drag.moved=true;select(drag.i);looking()}
+  aim(e);const it=S.items[drag.i];if(drag.grab&&lift(it)){place();return shareDrag()}if(!ray.ray.intersectPlane(ground,pv))return;carry(it,()=>{it[1]=pv.x+drag.dx;it[2]=pv.z+drag.dz;keepIn(it)},drag.rs);place();shareDrag()});
 // Follow the pointer at table height: true when the item lands on a piece of furniture
 function lift(it){const pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),at=y=>{pl.constant=-(y+drag.y0);return ray.ray.intersectPlane(pl,pv)&&[pv.x+drag.gx,pv.z+drag.gz]};
   for(const b of S.items.filter(o=>o!==it&&BY[o[0]]&&holds(BY[o[0]])).sort((a,b)=>topOf(BY[b[0]])-topOf(BY[a[0]]))){const c=at(topOf(BY[b[0]]));if(c&&inside(b,c[0],c[1],.08)){it[1]=c[0];it[2]=c[1];if(b!==drag.on&&BY[it[0]].t=='tv')it[3]=b[3];drag.on=b;settle(it,b);return true}}
   const c=at(0);if(!c)return false;it[1]=c[0];it[2]=c[1];keepIn(it);return true}
 function up(e){if(!down||!e.isPrimary)return;const d=down,g=drag;down=drag=null;ctl.enabled=true;
-  if(g?.moved){it3(S.items[g.i]);commit();tool();return}
+  if(g?.moved){it3(S.items[g.i]);commit();tool();looking();return}
   if(e.type=='pointercancel'||Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;
   if(d.p.it)return select(d.p.it.i);select(-1);const o=d.p.first?.object;if(!o)return;
   if(o.userData.door!==undefined){doorSel=o.userData.door;tab='doors';panel()}
@@ -149,7 +197,7 @@ function up(e){if(!down||!e.isPrimary)return;const d=down,g=drag;down=drag=null;
   else if(o.userData.room){room=o.userData.room;wallSel='';chips();cut();draw();if(tab!='shop')panel()}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const it3=it=>{it[1]=+it[1].toFixed(3);it[2]=+it[2].toFixed(3)};
-function select(i){sel=i;if(i>=0){const r=roomAt(S.items[i][1],S.items[i][2]);if(r&&room&&r[0]!=room){room=r[0];chips();cut()}}outline();draw();tool()}
+function select(i){sel=i;if(i>=0){const r=roomAt(S.items[i][1],S.items[i][2]);if(r&&room&&r[0]!=room){room=r[0];chips();cut()}}outline();draw();tool();looking()}
 
 /* ---------- placing furniture ---------- */
 // a free place on top of b, or nothing
@@ -249,7 +297,7 @@ addEventListener('keydown',e=>{if(screen!='edit'||$('dlg').open||/INPUT|SELECT/.
 /* ---------- saved homes, kept in this browser ---------- */
 homes=store.get('homes',[]);
 const okHome=h=>h&&APTS[h.state?.apt]&&Array.isArray(h.state.items)&&h.state.rooms;
-function save(){const s=JSON.parse(snap()),at=Date.now(),old=homes.find(h=>h.id==s.id),str=JSON.stringify(s);let past=old?.past||[];if(old&&JSON.stringify(old.state)!=str)past=[{at:old.at,state:old.state},...past].slice(0,15);
+function save(){const s=plain(),at=Date.now(),old=homes.find(h=>h.id==s.id),str=JSON.stringify(s);let past=old?.past||[];if(old&&JSON.stringify(old.state)!=str)past=[{at:old.at,state:old.state},...past].slice(0,15);
   const h={id:s.id,title:s.title,player,at,state:s,past};homes=[h,...homes.filter(x=>x.id!=s.id)];store.set('homes',homes);say('Saved to My homes on this device')}
 const when=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const pcs=s=>{const n=s.items.length;return n+(n==1?' piece':' pieces')};
@@ -262,7 +310,7 @@ function saved(){const d=store.get('draft',null),n=homes.length;$('saved').inner
 $('saved').onclick=e=>{const k=e.target.dataset.k;if(k=='homes'){list();$('dlg').showModal()}else if(k){const d=store.get('draft');player=d.player||'';open(d.state)}};
 
 /* ---------- screens ---------- */
-function go(s){screen=s;document.body.dataset.screen=s;sel=-1;tool();if(s=='start')saved()}
+function go(s){if(s!='edit')leaveRoom();screen=s;document.body.dataset.screen=s;sel=-1;tool();if(s=='start')saved()}
 function show(s){S=s;room='';wallSel='';sel=-1;build();frame()}
 function demo(){show(JSON.parse(JSON.stringify(DEMO)))}
 let pickApt='1';
@@ -270,8 +318,20 @@ function choose(){go('choose');$('hi').textContent=`Hi ${player}, where will you
 function pre(k){pickApt=k;$('apts').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.apt==k));show(fresh(k))}
 $('apts').onclick=e=>{const b=e.target.closest('button');if(b)pre(b.dataset.apt)};
 $('movein').onclick=()=>open(fresh(pickApt));$('back').onclick=()=>{go('start');demo()};
-$('who').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;player=n;store.set('player',n);choose()};
-function open(s){go('edit');hist=[];hi=-1;tab='shop';query='';doorSel=0;topView=false;$('top').textContent='Top view';show(s);$('title').value=s.title;chips();panel();commit()}
-function boot(){$('name').value=store.get('player','');saved();demo();ro.observe($('stage'))}
+$('who').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;player=n;store.set('player',n);invite?joinRoom(invite):choose()};
+let invite='';const asked=()=>{const c=Together.tidy(location.hash.match(/^#room=(.+)/)?.[1]||'');return Together.CODE.test(c)?c:''};
+function invited(c){invite=c;$('who').querySelector('button').textContent=c?`Join room ${c}`:'Start decorating';$('intro').textContent=c?'A friend invited you to decorate their home together. Type your name to join.':INTRO;$('join').hidden=!!c;$('solo').hidden=!c}
+const INTRO=$('intro').textContent;
+$('join').onsubmit=e=>{e.preventDefault();const c=Together.tidy($('code').value),n=$('name').value.trim();if(!n)return $('name').reportValidity();if(!Together.CODE.test(c)){$('jmsg').textContent='A room code has 6 letters and numbers.';return}player=n;store.set('player',n);joinRoom(c)};
+$('solo').onclick=()=>{invited('');history.replaceState(null,'',location.href.split('#')[0])};
+$('together').onclick=()=>{$('tgmsg').textContent='';room2();$('tg').showModal()};$('tgx').onclick=()=>$('tg').close();$('tgstart').onclick=startRoom;
+$('tgcopy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('tgmsg').textContent='Link copied. Send it to your friends.'}catch{$('tglink').select();$('tgmsg').textContent='Press and hold the link to copy it.'}};
+$('tgleave').onclick=()=>{leaveRoom();hist=[];hi=-1;commit();$('tg').close();say('You left the room. This is your own copy now.')};
+function open(s){leaveRoom();go('edit');hist=[];hi=-1;tab='shop';query='';doorSel=0;topView=false;$('top').textContent='Top view';show(s);$('title').value=s.title;chips();panel();commit()}
+function boot(){$('name').value=store.get('player','');saved();demo();ro.observe($('stage'));room2();
+  if(typeof Together=='undefined'||!Together.ready){$('join').hidden=true;return}
+  const c=asked();invited(c);addEventListener('hashchange',()=>{const n=asked();if(n&&n!=live?.code){go('start');demo();invited(n)}});
+  // a refresh in the middle of a shared game goes straight back in
+  let back='';try{back=sessionStorage.homedecoRoom}catch{}if(c&&back==c&&(player=store.get('player','')))joinRoom(c)}
 boot();
 }

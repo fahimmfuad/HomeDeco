@@ -1,0 +1,49 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/)",
+        "info": {
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['apt', 'host', 'at'])",
+          "apt": { ".validate": "newData.isString() && newData.val().matches(/^[123]$/)" },
+          "host": { ".validate": "newData.val() === auth.uid" },
+          "at": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        },
+        "home": {
+          ".write": "auth != null && newData.exists() && newData.parent().child('info').exists() && (!data.exists() || newData.child('rooms').exists())",
+          "title": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "curt": { ".validate": "newData.isString() && newData.val().matches(/^(#[0-9a-fA-F]{3,8})?$/)" },
+          "rooms": {
+            "$room": {
+              ".validate": "$room.length <= 12",
+              "wall": { ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{3,8}$/)" },
+              "floor": { ".validate": "newData.isString() && newData.val().length <= 16" },
+              "$other": { ".validate": false }
+            }
+          },
+          "walls": { "$wall": { ".validate": "$wall.length <= 14 && newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{3,8}$/)" } },
+          "doors": { "$door": { ".validate": "$door.matches(/^d[0-9]{1,2}$/) && newData.isString() && newData.val().length <= 24" } },
+          "items": { "$item": { ".validate": "$item.length <= 24 && newData.isString() && newData.val().length <= 48" } },
+          "$other": { ".validate": false }
+        },
+        "people": {
+          "$person": {
+            ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid) && (!newData.exists() || newData.child('u').val() === auth.uid) && newData.parent().parent().child('info').exists()",
+            ".validate": "newData.hasChildren(['u', 'n', 'c'])",
+            "u": { ".validate": "newData.isString()" },
+            "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+            "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 8" },
+            "s": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "h": { ".validate": "newData.isBoolean()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

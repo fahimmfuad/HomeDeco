@@ -50,6 +50,11 @@ pebble(g,{W,D,H,c}){const m=cloth(c[0]),dark=cloth(shade(c[0],.62)),w=W/2-.035,d
   geos[k]??=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v),110,t,22);const b=mesh(g,geos[k],m,0,H-.2,0);b.scale.y=.2/t;
   for(const s of[-1,1]){const e=mesh(g,geos.wrapend??=new THREE.SphereGeometry(t,22,18),m,s*(W/2-.15),H-.2,D/2-.27);e.scale.y=.2/t}
   geos.wrapseam??=new THREE.TorusGeometry(t+.0005,.003,6,44);const n=mesh(g,geos.wrapseam,dark,0,H-.2,-D/2+.12);n.rotation.y=Math.PI/2;n.scale.y=.2/t},
+pebblechair(g,{W,D,H,c}){const m=cloth(c[0]),w=W/2-.02,z=D/2-.03,q=new THREE.Shape;cyl(g,'#2a2b2e',.24,.24,.02,0,0,0,40);
+  q.moveTo(-w,0);q.bezierCurveTo(-w,-z*.75,-w*.6,-z,0,-z);q.bezierCurveTo(w*.6,-z,w,-z*.75,w,0);q.bezierCurveTo(w,z*.8,w*.65,z,0,z);q.bezierCurveTo(-w*.65,z,-w,z*.8,-w,0);pad(g,m,'pebblechair'+W,q,.4,.085,.02);
+  const p=[[-W/2+.115,.1],[-W/2+.115,-.06],[-W/2+.16,-.2],[-.12,-D/2+.125]],v=[...p,[0,-D/2+.115],...p.slice().reverse().map(([x,y])=>[-x,y])].map(([x,y])=>new THREE.Vector3(x,0,y)),t=.11,k='chairwrap'+W;
+  geos[k]??=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v),80,t,22);mesh(g,geos[k],m,0,H-.2,0).scale.y=.2/t;
+  for(const s of[-1,1])mesh(g,geos.chairend??=new THREE.SphereGeometry(t,22,18),m,s*(W/2-.115),H-.2,.1).scale.y=.2/t},
 chunk(g,{W,D,H,c}){const m=cloth(c[0]),a=.32,b=.35,h=W/2;box(g,shade(c[0],.45),W-.24,.03,D-.24);
   for(const s of[-1,1]){soft(g,m,h-.004,H-.015,b,s*h/2,.015,-D/2+b/2,.1);soft(g,m,a,H-.015,D,s*(h-a/2),.015,0,.1);soft(g,m,h-a+.03,.4,D-b+.1,s*(h-a+.03)/2+s*.002,.015,D/2-(D-b+.1)/2-.005,.07)}},
 soder(g,{W,D,H,c,o}){const m=cloth(c[0]),l=mat('#c3c6c9',{metalness:.45,roughness:.3}),n=o.n||1,w=W/n;for(const x of[-1,1])for(const z of[-1,1])cyl(g,l,.0125,.0125,.15,x*(W/2-.07),0,z*(D/2-.07),16),cyl(g,l,.017,.017,.008,x*(W/2-.07),0,z*(D/2-.07),16);

@@ -112,7 +112,8 @@ DYVLINGE|Swivel easy chair, Kelinge beige|799|63x75x68|tub|be|dyvlinge-swivel-ea
 +Kelinge black|799|bk|dyvlinge-swivel-easy-chair-kelinge-black-20570829
 +Kelinge green|799|#4f7355|dyvlinge-swivel-easy-chair-kelinge-green-70570836
 +Kelinge orange|799|or|dyvlinge-swivel-easy-chair-kelinge-orange-80581919
-LILLESÄTER|Swivel easy chair, off-white|899|70x79x71|tub|ow|lillesaeter-swivel-easy-chair-axvall-off-white-80618687
+LILLESÄTER|Swivel easy chair, Axvall off-white|899|70x79x71|pebblechair|#e3e0d6|lillesaeter-swivel-easy-chair-axvall-off-white-80618687
++Gunnared dark blue|799|#2f4560|lillesaeter-swivel-easy-chair-gunnared-dark-blue-90618489
 OSKARSHAMN|Wing chair, beige/grey|999|82x86x99|wing|bg,bb|oskarshamn-wing-chair-tibbleby-beige-grey-00523612
 OSKARSHAMN|Wing chair, black-grey|1299|82x86x99|wing|an,bb|oskarshamn-wing-chair-gunnared-black-grey-10521660
 STOCKHOLM 2025|Armchair, grey/white|999|~74x~78x~78|tub|#c9c6bf|stockholm-2025-armchair-djurmo-grey-white-80594752
