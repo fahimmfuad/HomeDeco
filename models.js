@@ -15,6 +15,10 @@ function soft(g,m,w,h,d,x=0,y=0,z=0,r=.05){
   return mesh(g,geos[k],m,x,y+h/2,z)}
 function cyl(g,m,r1,r2,h,x=0,y=0,z=0,seg=28){const k='c'+[r1,r2,h,seg].map(v=>v.toFixed(3)).join();return mesh(g,geos[k]??=new THREE.CylinderGeometry(r1,r2,h,seg),m,x,y+h/2,z)}
 function ball(g,m,r,x,y,z){return mesh(g,geos['b'+r]??=new THREE.SphereGeometry(r,24,16),m,x,y,z)}
+// lathe: turns a [radius, height] outline around the upright axis
+function lathe(g,m,pts,x=0,y=0,z=0){const k='l'+pts.join();return mesh(g,geos[k]??=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),48),m,x,y,z)}
+// bar: a square rod from point a to point b
+function bar(g,m,a,b,t,t2=t){const A=new THREE.Vector3(...a),v=new THREE.Vector3(...b).sub(A),o=box(g,m,t,v.length(),t2);o.position.copy(A).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o}
 function legs(g,m,W,D,h,t=.045,inset=.03){for(const x of[-1,1])for(const z of[-1,1])box(g,m,t,h,t,x*(W/2-t/2-inset),0,z*(D/2-t/2-inset))}
 const shade=(c,f)=>{const k=new THREE.Color(c),h={};k.getHSL(h);k.setHSL(h.h,h.s,Math.max(0,Math.min(1,h.l*f)));return'#'+k.getHexString()};
 const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
@@ -65,6 +69,25 @@ desk(g,{W,D,H,c,o}){const[a,b]=c;box(g,a,W,.035,D,0,H-.035);const u=(s,w)=>{box(
 column(g,{W,H,c}){cyl(g,c[1],W*.42,W*.42,.02);cyl(g,glow(c[0]),W/2,W/2,H-.03,0,.03,0,36).castShadow=false},
 globe(g,{W,H,c}){const b=mat(c[1],{metalness:.6,roughness:.35});cyl(g,b,W*.42,W*.45,.025);cyl(g,b,.011,.011,Math.max(.01,H-W*.9),0,.02);ball(g,glow(c[0]),+(W/2).toFixed(3),0,H-W/2,0).castShadow=false},
 lamp(g,{W,H,c}){const b=mat(c[1],{metalness:.4,roughness:.4});cyl(g,b,W*.3,W*.33,.025);cyl(g,b,.011,.011,H-W*.5,0,.02);cyl(g,glow(c[0]),W*.36,W/2,W*.6,0,H-W*.6,0,36).castShadow=false},
+// The next four are drawn from product photos. bulb is where the evening light comes from.
+hogvind(g,{W,H,c}){const r=W/2,steel=mat(c[0],{metalness:.25,roughness:.3}),b=.075,t=H-.016,n=20,out=[];
+  cyl(g,steel,.053,.053,b,0,0,0,48);lathe(g,steel,[[0,t],[.064,t],[.064,H-.012],[.061,H-.005],[.052,H-.001],[0,H]]);
+  for(let i=0;i<8;i++)cyl(g,'#3b3a39',.0022,.0022,.001,Math.cos(i*.785)*.022,H-.0004,Math.sin(i*.785)*.022,8);
+  cyl(g,mat('#7d8a99',{emissive:'#ffdcae',emissiveIntensity:.1,roughness:.6}),.055,.055,t-b-.002,0,b+.001,0,48);
+  for(let i=0;i<=n;i++){const a=-Math.PI/2+i/n*Math.PI,q=Math.sign(Math.sin(a))*Math.pow(Math.abs(Math.sin(a)),.72);out.push([Math.max(.056,.056+(r-.056)*Math.pow(Math.max(0,Math.cos(a)),.55)),(b+t)/2+q*(t-b)/2])}
+  const o=lathe(g,mat(c[1],{transparent:true,opacity:.5,roughness:.05,metalness:.15,side:THREE.DoubleSide,depthWrite:false}),out);o.castShadow=false;
+  // reflections on the glass
+  for(const[f,w]of[[-.75,.16],[.95,.07]]){const k='shine'+f+W;geos[k]??=new THREE.LatheGeometry(out.slice(4,-4).map(v=>new THREE.Vector2(v[0]+.0008,v[1])),6,f,w);const q=mesh(g,geos[k],mat('#ffffff',{transparent:true,opacity:.45,depthWrite:false,emissive:'#ffffff',emissiveIntensity:.3}),0,0,0);q.castShadow=false}
+  g.userData.bulb=[0,H+.08,0]},
+lauters(g,{W,H,c}){const[a,w]=c,hub=.82,R=W/2-.02;for(let i=0;i<3;i++){const t=i/3*TAU+Math.PI/6,x=Math.cos(t),z=Math.sin(t);bar(g,w,[x*R,.004,z*R],[x*.045,hub,z*.045],.026,.034);cyl(g,shade(w,.9),.017,.017,.004,x*R,0,z*R,12)}
+  cyl(g,w,.07,.07,.028,0,hub-.01,0,40);cyl(g,shade(w,.95),.03,.03,.016,0,.545,0,28);cyl(g,shade(w,.95),.03,.03,.016,0,.505,0,28);cyl(g,w,.012,.012,H-.3-.5,0,.5,0,20);
+  const s=lathe(g,mat(a,{emissive:'#fff0d4',emissiveIntensity:.3,side:THREE.DoubleSide}),[[.185,H-.295],[.178,H]]);s.castShadow=false;cyl(g,glow('#f3ead8'),.177,.177,.003,0,H-.03,0,40);g.userData.bulb=[0,H-.1,0]},
+kloving(g,{H,c}){const m=mat(c[0],{roughness:.45,metalness:.25});lathe(g,m,[[.14,0],[.14,.012],[.132,.019],[.05,.028],[.018,.036],[.011,.055],[0,.055]]);cyl(g,m,.0075,.0075,H-.03,0,.03,0,18);cyl(g,m,.0095,.0095,.012,0,H-.012,0,18);for(const y of[.55,1])cyl(g,m,.0088,.0088,.008,0,y,0,18);
+  for(const[s,y,tilt]of[[-1,H-.065,.26],[1,H-.265,.42]]){const h=new THREE.Group;bar(g,m,[0,y,0],[s*.055,y,0],.012);h.position.set(s*.115,y-.01,0);h.rotation.z=s*tilt;g.add(h);
+    lathe(h,mat(c[0],{roughness:.45,metalness:.25,side:THREE.DoubleSide}),[[.065,-.085],[.062,-.079],[.058,-.02],[.055,.03],[.047,.052],[.03,.064],[.022,.068],[.022,.084],[.012,.09],[0,.09]]);lathe(h,mat('#f4f1ea',{side:THREE.BackSide}),[[.0635,-.084],[.056,-.02],[.052,.03],[0,.05]]);ball(h,glow('#fff0d0'),.026,0,-.045,0)}
+  g.userData.bulb=[0,H-.35,.1]},
+pslamp(g,{W,H,c}){const m=mat(c[0],{roughness:.22,metalness:.1}),x=W/2-.14,e=-W/2+.08,t=.024;lathe(g,m,[[.14,0],[.14,.004],[.08,.05],[.035,.09],[.018,.115],[.012,.14],[0,.14]],x);cyl(g,m,t/2,t/2,H-.12,x,.12,0,24);
+  bar(g,m,[x+t/2,H-t/2,0],[e-t/2,H-t/2,0],t);cyl(g,m,t/2,t/2,.075,e,H-.075,0,24);lathe(g,mat(c[0],{roughness:.22,metalness:.1,side:THREE.DoubleSide}),[[.08,H-.172],[.045,H-.115],[.02,H-.078],[.012,H-.065]],e);cyl(g,glow('#fff0d0'),.03,.03,.02,e,H-.145,0,20);g.userData.bulb=[e,H-.3,0]},
 uplight(g,{W,H,c}){cyl(g,c[1],W*.42,W*.46,.03);cyl(g,c[1],.014,.014,H-.12,0,.02);cyl(g,c[0],W/2,.03,.13,0,H-.13,0,32);cyl(g,glow('#fff0d0'),W*.44,W*.44,.005,0,H,0,32)},
 rug(g,{W,D,c,o,id}){const n=512,k='rug'+id;const t=mats[k]??=new THREE.MeshStandardMaterial({roughness:1,map:canvasTex(n,x=>{x.fillStyle=c[0];x.fillRect(0,0,n,n);const r=rnd(5);
   if(o.p=='plain'){x.strokeStyle=c[1];x.lineWidth=9;x.strokeRect(26,34,n-52,n-68)}

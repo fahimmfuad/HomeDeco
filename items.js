@@ -424,9 +424,10 @@ RÖDFLIK|Reading lamp, grey-green|139|~26x~30x~140|lamp|gg,gg|roedflik-floor-rea
 ÅRSTID|Floor lamp, brass/white|149|~34x~34x~155|lamp|#fff2dc,#c39a4e|arstid-floor-lamp-brass-white-40321320
 VIDJA|Floor lamp, white|149|~36x~36x138|column|#fff4dc,w|vidja-floor-lamp-white-80309203
 ÖKENSAND|Floor lamp, beech/white|189|~38x~38x~150|lamp|#fff2dc,bi|oekensand-floor-lamp-beech-white-00541531
-IKEA PS 2026|Floor uplighter, dark red|199|~30x~30x182|uplight|#7d1f22,#7d1f22|ikea-ps-2026-floor-uplighter-dark-red-60608514
+IKEA PS 2026|Floor uplighter 182 cm, dark red|199|~61x~28x~134|pslamp|#5f2a32|ikea-ps-2026-floor-uplighter-dark-red-60608514
 FLYGHÖJD|Floor lamp, brass/green-grey|199|~32x~32x~150|lamp|gg,#c39a4e|flyghoejd-floor-lamp-brass-green-grey-30543840
-LAUTERS|Floor lamp, ash/white|229|~42x~42x~150|lamp|#fff2dc,ash|lauters-floor-lamp-ash-white-40405046
+LAUTERS|Floor lamp, ash/white|229|62x62x151|lauters|#f6f3ea,ash|lauters-floor-lamp-ash-white-40405046
+KLÖVING|Floor lamp, anthracite|169|~42x~28x147|kloving|#2e3033|kloeving-floor-lamp-anthracite-20573559
 HEKTAR|Floor lamp, dark grey|259|~40x~40x~180|lamp|#4a4c50,an|hektar-floor-lamp-dark-grey-60216549
 UPPVIND|Floor lamp, brass/white|299|~38x~38x150|lamp|#fff2dc,#c39a4e|uppvind-floor-lamp-brass-plated-white-60488291
 NYFORS|Floor lamp, nickel/white|299|~42x~42x~155|lamp|#fff6ea,st|nyfors-floor-lamp-nickel-plated-white-10303110
@@ -443,6 +444,7 @@ BLÅSVERK|Table lamp, beige|49|~20x~20x36|lamp|be,be|blasverk-table-lamp-beige-9
 FADO|Table lamp, white|79|25x25x~24|globe|#fff4dc,w|fado-table-lamp-white-10096375|q1
 SOLKLINT|Table lamp, brass/grey glass|79|~22x~22x28|globe|#d9cfc0,#c39a4e|solklint-table-lamp-brass-grey-clear-glass-90464279|q1
 ÅRSTID|Table lamp, brass/white|89|~22x~22x~55|lamp|#fff2dc,#c39a4e|arstid-table-lamp-brass-white-60321376|q1
+HÖGVIND|Table lamp, nickel-plated/grey glass|99|22x22x25|hogvind|#96989f,#34495c|hoegvind-table-lamp-nickel-plated-grey-glass-00568224|q1
 NYMÅNE|Table lamp, white|129|~18x~18x33|lamp|#fff6ea,w|nymane-table-lamp-white-00594322|q1
 DEJSA|Table lamp, beige/white glass|139|~22x~22x28|globe|#fff2d6,be|dejsa-table-lamp-beige-opal-white-glass-60404989|q1
 VARPTROSS|Table lamp, bamboo|149|~24x~24x26|column|#e9c58c,bam|varptross-table-lamp-bamboo-50601235|q1

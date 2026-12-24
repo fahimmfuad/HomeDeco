@@ -85,7 +85,7 @@ const eta=1e-3;
 function ext(p,r){const a=r*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return[(p.w*c+p.d*s)/2,(p.w*s+p.d*c)/2]}
 function place(){furn.clear();let n=0;const used=new Set;bulbs.forEach(b=>b.intensity=0);S.items.forEach((it,i)=>{const p=BY[it[0]];if(!p)return;const g=model(it[0]);g.userData.item=i;g.rotation.y=it[3]*Math.PI/180;
     let y=p.t=='rug'?.002+i*eta*.3:0;if(onTop(p)){const b=under(it);if(b){y=topOf(BY[b[0]]);used.add(b)}}
-    g.position.set(it[1],y,it[2]);furn.add(g);if(night&&/^(light|tlamp)$/.test(p.cat)&&n<5){const b=bulbs[n++];b.position.set(it[1],Math.min(y+p.h+.1,1.8),it[2]);b.intensity=1.7}});
+    g.position.set(it[1],y,it[2]);furn.add(g);if(night&&/^(light|tlamp)$/.test(p.cat)&&n<5){const b=bulbs[n++];const[u,h,v]=g.userData.bulb||[0,Math.min(p.h+.1,1.8-y),0],[bx,bz]=spin(u,v,it[3]);b.position.set(it[1]+bx,y+h,it[2]+bz);b.intensity=1.7}});
   // clear the laptop, fruit bowl or book off anything that holds a TV, lamp or plant
   furn.children.forEach(g=>{if(used.has(S.items[g.userData.item]))g.traverse(o=>{if(o.userData.deco)o.visible=false})});
   R.shadowMap.needsUpdate=true;outline();draw()}
