@@ -217,6 +217,15 @@ $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;if(t=='paint'&&wallSel&&scope!='wall')scope='room';panel();$('panel').scrollTop=0}};
 $('rooms').onclick=e=>{const r=e.target.dataset.r;if(r===undefined)return;room=r;wallSel='';sel=-1;tool();outline();chips();frame(!topView);if(tab!='shop')panel()};
 $('walls').onclick=()=>{lowWalls=!lowWalls;$('walls').textContent=lowWalls?'Walls up':'Walls down';cut();draw()};
+// < and > slide the view sideways, however it is turned. Distance and angle stay the same, so zoom is untouched. Tap for a step, hold to keep going.
+let pan=0,left=0,last=0;const side=new THREE.Vector3;
+function slide(now){const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(!S||screen!='edit')pan=left=0;if(!pan&&!left)return;
+  const far=cam.position.distanceTo(ctl.target),A=APTS[S.apt],v=pan||Math.sign(left),n=Math.min(pan?1e9:Math.abs(left),dt*.42)*v;if(!pan)left-=n;else left=Math.sign(left)*Math.max(0,Math.abs(left)-Math.abs(n));
+  side.setFromMatrixColumn(cam.matrix,0).setY(0).normalize().multiplyScalar(n*far);const out=(x,z)=>Math.max(0,-x,x-A.w)+Math.max(0,-z,z-A.d),t=ctl.target;
+  if(out(t.x+side.x,t.z+side.z)>out(t.x,t.z)+1e-6)left=0;else{t.add(side);cam.position.add(side);ctl.update();cut();draw()}
+  requestAnimationFrame(slide)}
+function nudge(d,hold){const idle=!pan&&!left;pan=hold?d:0;left=d*.09;if(idle){last=performance.now();requestAnimationFrame(slide)}}
+for(const[id,d]of[['goleft',-1],['goright',1]]){const b=$(id);b.onpointerdown=e=>{if(e.button)return;try{b.setPointerCapture(e.pointerId)}catch{}nudge(d,true)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>pan=0;b.oncontextmenu=e=>e.preventDefault();b.onclick=e=>{if(!e.detail)nudge(d)}}
 $('top').onclick=()=>{topView=!topView;$('top').textContent=topView?'3D view':'Top view';frame()};
 $('night').onclick=()=>{night=!night;mood()};
 $('undo').onclick=()=>step(-1);$('redo').onclick=()=>step(1);
