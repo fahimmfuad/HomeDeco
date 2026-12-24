@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Home deco game</title>
+<meta name="description" content="A 3D home decorating game. The player enters a name, picks a one, two or three bedroom apartment, furnishes it from a catalog of real IKEA products at true size, paints walls, changes floors, doors and curtains, and saves homes with a history of earlier versions. Shown as a bright cutaway dollhouse on a marigold background. Also called a room planner, interior design game or apartment decorator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body data-screen="start">
+<header id="bar">
+  <input id="title" aria-label="Home name" maxlength="40">
+  <span id="total"></span>
+  <button id="undo" class="ic" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="redo" class="ic" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button id="homes">My homes</button><button id="save" class="go">Save</button>
+</header>
+<main>
+  <section id="stage" aria-label="Your apartment in 3D">
+    <canvas id="cv"></canvas>
+    <div id="rooms" class="scroll"></div>
+    <div id="view"><button id="walls" title="Raise or lower the walls">Walls down</button><button id="top">Top view</button><button id="night">Evening</button></div>
+    <div id="tool" hidden></div>
+    <p id="toast" role="status"></p>
+  </section>
+  <aside id="side">
+    <div id="start" class="pane">
+      <h1>Home deco game</h1>
+      <p>Pick an apartment, furnish it with IKEA pieces at their real size, and paint it your way.</p>
+      <form id="who"><label for="name">Your name</label><input id="name" autocomplete="off" maxlength="24" required placeholder="Type your name"><button class="go">Start decorating</button></form>
+      <div id="saved"></div>
+      <small>Fan-made game, not affiliated with IKEA. Prices are from ikea.com/us, October to December 2026, and may have changed.</small>
+    </div>
+    <div id="choose" class="pane"><h1 id="hi"></h1><p>Choose your apartment. You can start another one any time.</p><div id="apts"></div><button id="movein" class="go">Move in</button><button id="back">Back</button></div>
+    <div id="edit">
+      <nav id="tabs"></nav>
+      <div id="panel"></div>
+    </div>
+  </aside>
+</main>
+<dialog id="dlg"><div class="dh"><h2>My homes</h2><button id="dx">Close</button></div><div id="list"></div><p class="dh"><button id="fresh" class="go">Start a new home</button><button id="switch">Change player</button></p></dialog>
+<script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="catalog.js"></script><script src="models.js"></script><script src="app.js"></script>
+</body></html>
