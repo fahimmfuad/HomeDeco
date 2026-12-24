@@ -413,7 +413,7 @@ UTESPELARE|Gaming desk, black|599|160x80x~75|deskt|bk|utespelare-gaming-desk-bla
 MALM|Desk with pull-out panel, white|699|151x65x~73|desk|w,w|malm-desk-with-pull-out-panel-white-20361152
 MITTZON|Desk 160 cm, white|899|160x80x~75|deskt|w|mittzon-desk-white-s69529089
 ALEX|Drawer unit, white|299|36x~58x70|drawers|w|alex-drawer-unit-white-40473549|r5n1
-# light|Lamps
+# light|Floor lamps
 BARLAST|Floor lamp, black/white|49|~28x~28x150|lamp|#fbf7ee,bk|barlast-floor-lamp-black-white-50437810
 STRANDAD|Floor lamp, white/black|59|~28x~28x~140|lamp|#fbf7ee,bk|strandad-floor-lamp-white-black-70594837
 TÅGARP|Floor uplighter, black/white|59|~28x~28x~180|uplight|w,bk|tagarp-floor-uplighter-black-white-20464051
@@ -433,6 +433,7 @@ NYFORS|Floor lamp, nickel/white|299|~42x~42x~155|lamp|#fff6ea,st|nyfors-floor-la
 VARPTROSS|Floor lamp, bamboo|349|~45x~45x118|column|#e9c58c,bam|varptross-floor-lamp-bamboo-20601227
 MOSSPLYM|Floor uplighter, white glass/oak|349|~32x~32x180|uplight|w,oak|mossplym-floor-uplighter-reading-lamp-opal-white-glass-oak-80601248
 SIMRISHAMN|Floor lamp, chrome/white glass|399|~34x~34x~150|globe|#fff2d6,st|simrishamn-floor-lamp-chrome-plated-opal-white-glass-50437768
+# tlamp|Table lamps
 BARLAST|Table lamp, black/white|25|~18x~18x31|lamp|#fbf7ee,bk|barlast-table-lamp-black-white-80504563|q1
 STRANDAD|Table lamp, white/black|29|~18x~18x29|lamp|#fbf7ee,bk|strandad-table-lamp-white-black-40594848|q1
 SPETSBOJ|Table lamp, orange|39|~18x~18x22|lamp|or,or|spetsboj-table-lamp-dimmable-orange-10643322|q1

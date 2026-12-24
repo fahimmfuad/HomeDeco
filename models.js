@@ -116,7 +116,7 @@ bath(g,{W,D,H,c}){const a=mat(c[0],{roughness:.3});soft(g,a,W,H-.03,D,0,0,0,.05)
 shower(g,{W,D,H}){box(g,'#f4f5f5',W,.08,D);const gl=mat('#cfe8ef',{transparent:true,opacity:.28,roughness:.1}),m=mat('#b9bdc0',{metalness:.7,roughness:.3});const a=box(g,gl,W,H-.1,.01,0,.08,D/2-.01),b=box(g,gl,.01,H-.1,D,W/2-.01,.08);a.castShadow=b.castShadow=false;box(g,m,.025,H,.025,W/2-.012,0,D/2-.012);box(g,m,W,.025,.025,0,H-.02,D/2-.012);box(g,m,.025,.025,D,W/2-.012,H-.02);cyl(g,m,.01,.01,1.1,-W/2+.08,.95,-D/2+.05,10);cyl(g,m,.09,.09,.015,-W/2+.14,H-.08,-D/2+.14,24)}
 };
 const protos={};
-function model(id){const p=BY[id];if(!protos[id]){const g=new THREE.Group;M[p.t](g,{W:p.w,D:p.d,H:p.h,c:p.c,o:p.o,id});protos[id]=g}return protos[id].clone()}
+function model(id){const p=BY[id];if(!protos[id]){const g=new THREE.Group;M[p.t](g,{W:p.w,D:p.d,H:p.h,c:p.c,o:p.o,id});if(/^(table|round|tulip|night|desk|deskt|ldesk|island)$/.test(p.t)){g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&new THREE.Box3().setFromObject(o).min.y>p.h-.02&&o.position.y>p.h-.5)o.userData.deco=true})}protos[id]=g}return protos[id].clone()}
 
 const floorTex={};
 function floorMat(id){return floorTex[id]??=new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(512,(x,n)=>{const base=FLOORS.find(f=>f[0]==id)[2],r=rnd(id.length*31+3),v=k=>shade(base,1+(r()-.5)*k);

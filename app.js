@@ -83,19 +83,32 @@ function cut(){const v=cam.position.clone().sub(ctl.target),l=Math.hypot(v.x,v.z
   if(ch)R.shadowMap.needsUpdate=true}
 const eta=1e-3;
 function ext(p,r){const a=r*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return[(p.w*c+p.d*s)/2,(p.w*s+p.d*c)/2]}
-function place(){furn.clear();let n=0;bulbs.forEach(b=>b.intensity=0);S.items.forEach((it,i)=>{const p=BY[it[0]];if(!p)return;const g=model(it[0]);g.userData.item=i;g.rotation.y=it[3]*Math.PI/180;
-    let y=p.t=='rug'?.002+i*eta*.3:0;if(onTop(p)){const b=under(it);if(b)y=BY[b[0]].h}
-    g.position.set(it[1],y,it[2]);furn.add(g);if(night&&p.cat=='light'&&n<5){const b=bulbs[n++];b.position.set(it[1],Math.min(y+p.h+.1,1.8),it[2]);b.intensity=1.7}});
+function place(){furn.clear();let n=0;const used=new Set;bulbs.forEach(b=>b.intensity=0);S.items.forEach((it,i)=>{const p=BY[it[0]];if(!p)return;const g=model(it[0]);g.userData.item=i;g.rotation.y=it[3]*Math.PI/180;
+    let y=p.t=='rug'?.002+i*eta*.3:0;if(onTop(p)){const b=under(it);if(b){y=topOf(BY[b[0]]);used.add(b)}}
+    g.position.set(it[1],y,it[2]);furn.add(g);if(night&&/^(light|tlamp)$/.test(p.cat)&&n<5){const b=bulbs[n++];b.position.set(it[1],Math.min(y+p.h+.1,1.8),it[2]);b.intensity=1.7}});
+  // clear the laptop, fruit bowl or book off anything that holds a TV, lamp or plant
+  furn.children.forEach(g=>{if(used.has(S.items[g.userData.item]))g.traverse(o=>{if(o.userData.deco)o.visible=false})});
   R.shadowMap.needsUpdate=true;outline();draw()}
 function hit(a,b,m=.02){const p=BY[a[0]],q=BY[b[0]],A=ext(p,a[3]),B=ext(q,b[3]);return Math.abs(a[1]-b[1])<A[0]+B[0]-m&&Math.abs(a[2]-b[2])<A[1]+B[1]-m}
-const onTop=p=>p.t=='tv'||p.o.q,flatT=p=>p.t=='rug'||onTop(p),TOP=/^(bench|drawers|table|round|tulip|night|desk|deskt|ldesk|cab|block|island|counter)$/;
-const under=it=>S.items.find(o=>BY[o[0]]&&TOP.test(BY[o[0]].t)&&BY[o[0]].h<1.3&&hit(it,o,.06));
-function clash(it,skip){const p=BY[it[0]];if(flatT(p))return null;return S.items.find((o,i)=>i!=skip&&BY[o[0]]&&!flatT(BY[o[0]])&&hit(it,o,tuck(p,BY[o[0]])?.45:.03))}
+// TVs, table lamps and small plants stand on any of these, as long as it is not too tall
+const onTop=p=>p.t=='tv'||!!p.o.q,flatT=p=>p.t=='rug'||onTop(p),TOP=/^(bench|drawers|table|round|tulip|night|desk|deskt|ldesk|cab|block|island|counter|vanity|shelf|cubby|glass|half|rack)$/;
+const holds=q=>TOP.test(q.t)&&q.h<1.5,topOf=q=>q.t=='vanity'?q.h-.1:q.h;
+const spin=(x,z,deg)=>{const a=deg*Math.PI/180;return[x*Math.cos(a)+z*Math.sin(a),-x*Math.sin(a)+z*Math.cos(a)]};
+const inside=(b,x,z,m=.02)=>{const q=BY[b[0]],[u,v]=spin(x-b[1],z-b[2],-b[3]);return Math.abs(u)<q.w/2+m&&Math.abs(v)<q.d/2+m};
+const under=it=>S.items.filter(o=>o!==it&&BY[o[0]]&&holds(BY[o[0]])&&inside(o,it[1],it[2])).sort((a,b)=>topOf(BY[b[0]])-topOf(BY[a[0]]))[0];
+// keep an item within the edges of what it stands on
+function settle(it,b){const q=BY[b[0]],e=ext(BY[it[0]],it[3]-b[3]),[u,v]=spin(it[1]-b[1],it[2]-b[2],-b[3]),k=(n,h)=>Math.max(-Math.max(0,h),Math.min(Math.max(0,h),n)),[x,z]=spin(k(u,q.w/2-e[0]),k(v,q.d/2-e[1]),b[3]);it[1]=b[1]+x;it[2]=b[2]+z;return it}
+// things standing on a piece of furniture move and turn with it
+const riders=b=>holds(BY[b[0]])?S.items.filter(o=>o!==b&&BY[o[0]]&&onTop(BY[o[0]])&&under(o)===b):[];
+function carry(b,fn,rs=riders(b)){const f=rs.map(o=>[o,o[1]-b[1],o[2]-b[2],o[3]-b[3]]),r=b[3];fn();for(const[o,x,z,t]of f){const[u,v]=spin(x,z,b[3]-r);o[1]=b[1]+u;o[2]=b[2]+v;o[3]=(t+b[3]+360)%360;it3(o)}}
+function clash(it,skip){const p=BY[it[0]];if(p.t=='rug')return null;
+  if(onTop(p)){const b=under(it);return S.items.find((o,i)=>{const q=BY[o[0]];return i!=skip&&o!==it&&q&&(b?onTop(q)&&under(o)===b:!flatT(q))&&hit(it,o,.03)})}
+  return S.items.find((o,i)=>i!=skip&&BY[o[0]]&&!flatT(BY[o[0]])&&hit(it,o,tuck(p,BY[o[0]])?.45:.03))}
 const SEAT=/^(chair|shell|soft|office|stool|barstool)$/,TAB=/^(table|tulip|round|desk|deskt|ldesk|island)$/,tuck=(a,b)=>(SEAT.test(a.t)&&TAB.test(b.t))||(SEAT.test(b.t)&&TAB.test(a.t));
 function keepIn(it){const r=roomAt(it[1],it[2])||S&&nearest(it[1],it[2]),e=ext(BY[it[0]],it[3]),g=T/2+.005,k=(v,a,b,h)=>b-a<2*h?(a+b)/2:Math.max(a+h,Math.min(b-h,v));
   it[1]=k(it[1],r[2]+g,r[2]+r[4]-g,e[0]);it[2]=k(it[2],r[3]+g,r[3]+r[5]-g,e[1]);return it}
 const nearest=(x,z)=>APTS[S.apt].rooms.map(r=>[r,Math.hypot(Math.max(r[2]-x,0,x-r[2]-r[4]),Math.max(r[3]-z,0,z-r[3]-r[5]))]).sort((a,b)=>a[1]-b[1])[0][0];
-function outline(){const it=S&&S.items[sel];mark.visible=!!it;if(!it)return;const p=BY[it[0]],w=p.w+.08,d=p.d+.08,t=.035;mark.position.set(it[1],.03,it[2]);mark.rotation.y=it[3]*Math.PI/180;
+function outline(){const it=S&&S.items[sel];mark.visible=!!it;if(!it)return;const p=BY[it[0]],w=p.w+.08,d=p.d+.08,t=.035;const on=onTop(p)&&under(it);mark.position.set(it[1],(on?topOf(BY[on[0]]):0)+.03,it[2]);mark.rotation.y=it[3]*Math.PI/180;
   mm.color.set(clash(it,sel)?'#c5321d':'#33122f');[[w,t,0,d/2],[w,t,0,-d/2],[t,d,w/2,0],[t,d,-w/2,0]].forEach(([a,b,x,z],i)=>{bars[i].scale.set(a,1,b);bars[i].position.set(x,0,z)})}
 
 /* ---------- camera ---------- */
@@ -115,9 +128,13 @@ const seen=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
 function pick(){const h=ray.intersectObjects([furn,shell],true).filter(h=>seen(h.object));let it=null,first=h[0];for(const q of h){let o=q.object;while(o&&o.userData.item===undefined)o=o.parent;if(o){if(q===first||!it)it={i:o.userData.item,q};break}else break}
   return{it,first}}
 $('stage').addEventListener('pointerdown',e=>{if(e.target!==cv||screen!='edit'||!e.isPrimary||e.button)return;aim(e);const p=pick();down={x:e.clientX,y:e.clientY,p};
-  if(p.it){ctl.enabled=false;const it=S.items[p.it.i];ray.ray.intersectPlane(ground,pv);drag={i:p.it.i,dx:it[1]-pv.x,dz:it[2]-pv.z,moved:false};try{cv.setPointerCapture(e.pointerId)}catch{}}},true);
+  if(p.it){ctl.enabled=false;const it=S.items[p.it.i];ray.ray.intersectPlane(ground,pv);drag={i:p.it.i,dx:it[1]-pv.x,dz:it[2]-pv.z,moved:false,rs:riders(it),grab:onTop(BY[it[0]])?p.it.q.point.clone():null,y0:0};if(drag.grab){const b=under(it);drag.y0=drag.grab.y-(b?topOf(BY[b[0]]):0);drag.on=b;drag.gx=it[1]-drag.grab.x;drag.gz=it[2]-drag.grab.z}try{cv.setPointerCapture(e.pointerId)}catch{}}},true);
 cv.addEventListener('pointermove',e=>{if(!drag||!e.isPrimary)return;if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)return;if(!drag.moved){drag.moved=true;select(drag.i)}
-  aim(e);if(!ray.ray.intersectPlane(ground,pv))return;const it=S.items[drag.i];it[1]=pv.x+drag.dx;it[2]=pv.z+drag.dz;keepIn(it);place()});
+  aim(e);const it=S.items[drag.i];if(drag.grab&&lift(it))return place();if(!ray.ray.intersectPlane(ground,pv))return;carry(it,()=>{it[1]=pv.x+drag.dx;it[2]=pv.z+drag.dz;keepIn(it)},drag.rs);place()});
+// Follow the pointer at table height: true when the item lands on a piece of furniture
+function lift(it){const pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),at=y=>{pl.constant=-(y+drag.y0);return ray.ray.intersectPlane(pl,pv)&&[pv.x+drag.gx,pv.z+drag.gz]};
+  for(const b of S.items.filter(o=>o!==it&&BY[o[0]]&&holds(BY[o[0]])).sort((a,b)=>topOf(BY[b[0]])-topOf(BY[a[0]]))){const c=at(topOf(BY[b[0]]));if(c&&inside(b,c[0],c[1],.08)){it[1]=c[0];it[2]=c[1];if(b!==drag.on&&BY[it[0]].t=='tv')it[3]=b[3];drag.on=b;settle(it,b);return true}}
+  const c=at(0);if(!c)return false;it[1]=c[0];it[2]=c[1];keepIn(it);return true}
 function up(e){if(!down||!e.isPrimary)return;const d=down,g=drag;down=drag=null;ctl.enabled=true;
   if(g?.moved){it3(S.items[g.i]);commit();tool();return}
   if(e.type=='pointercancel'||Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)return;
@@ -130,15 +147,19 @@ const it3=it=>{it[1]=+it[1].toFixed(3);it[2]=+it[2].toFixed(3)};
 function select(i){sel=i;if(i>=0){const r=roomAt(S.items[i][1],S.items[i][2]);if(r&&room&&r[0]!=room){room=r[0];chips();cut()}}outline();draw();tool()}
 
 /* ---------- placing furniture ---------- */
-function spot(id){const p=BY[id],A=APTS[S.apt],rs=room?[A.rooms.find(r=>r[0]==room)]:[...A.rooms].sort((a,b)=>score(b)-score(a));
+// a free place on top of b, or nothing
+function perch(id,b){const p=BY[id],q=BY[b[0]],m=Math.max(0,(q.w-p.w)/2-.04);for(const u of p.t=='tv'?[0,m,-m]:q.w>.8?[m,-m,m/2,-m/2,0]:[m*.3,-m,m]){const[x,z]=spin(u,0,b[3]),it=[id,b[1]+x,b[2]+z,b[3]];if(under(it)===b&&!clash(it,-1))return it}}
+function spot(id){const p=BY[id],A=APTS[S.apt];
+  if(onTop(p)&&S.items[sel]){const s=S.items[sel],b=onTop(BY[s[0]])?under(s):holds(BY[s[0]])?s:null,it=b&&perch(id,b);if(it)return it}
+  const rs=room?[A.rooms.find(r=>r[0]==room)]:[...A.rooms].sort((a,b)=>score(b)-score(a));
   function score(r){const k=r[0];return({bed:/bed/,bunk:/bed[23]/,kids:/bed[23]/,ward:/bed/,draw:/bed/,bath:/bath/,kitchen:/kitchen/,hall:/entry|hall/}[p.cat]?.test(k)?9:0)+(/desk|office/.test(p.t)&&/study|bed/.test(k)?(k=='study'?9:7):0)+(k=='living'?5:0)}
   const bare=(q,ro,o)=>{const x=ro==90?q[2]-.1:ro==-90?q[2]+q[4]+.1:q[2]+q[4]/2+o,z=ro==0?q[3]-.1:ro==180?q[3]+q[5]+.1:q[3]+q[5]/2+o,k=rid(x,z);return A.open.includes(q[0]+'|'+k)||A.open.includes(k+'|'+q[0])};
   const block=(it)=>A.doors.some(([x,z,d,w])=>{const e=ext(p,it[3]),bw=d=='h'?w/2:.75,bd=d=='h'?.75:w/2;return Math.abs(x-it[1])<e[0]+bw-.02&&Math.abs(z-it[2])<e[1]+bd-.02});
   const ok=it=>{const[x,z]=[it[1],it[2]];keepIn(it);return Math.abs(x-it[1])<.02&&Math.abs(z-it[2])<.02&&!clash(it,-1)&&!block(it)};
   for(const r of rs){const[, ,x,z,w,d]=r,cx=x+w/2,cz=z+d/2,g=T/2+.01;
     if(p.t=='rug'){const f=(w<d)==(p.w<p.d)?0:90;return keepIn([id,cx,cz,f])}
-    if(onTop(p)){const b=S.items.find(o=>{const q=BY[o[0]];return q&&(p.t=='tv'?q.t=='bench':TOP.test(q.t)&&q.h<1.1)&&roomAt(o[1],o[2])==r&&!S.items.some(z=>BY[z[0]]&&onTop(BY[z[0]])&&hit(z,o))});
-      if(b){const q=BY[b[0]],a=b[3]*Math.PI/180,u=p.t=='tv'?0:Math.max(0,q.w/2-p.w/2-.05)*(q.w>.8?1:.3);return[id,b[1]+u*Math.cos(a),b[2]-u*Math.sin(a),b[3]]}
+    if(onTop(p)){const like=p.t=='tv'?/^bench$/:/^(night|table|round|tulip|desk|deskt|ldesk|drawers)$/,n=o=>like.test(BY[o[0]].t)?0:1;
+      for(const b of S.items.filter(o=>{const q=BY[o[0]];return q&&holds(q)&&q.h<1.1&&(p.t!='tv'||q.w>p.w*.75)&&roomAt(o[1],o[2])==r}).sort((a,b)=>n(a)-n(b))){const it=perch(id,b);if(it)return it}
       if(!room)continue}
     if(SEAT.test(p.t))for(const t of S.items){const q=BY[t[0]];if(!q||roomAt(t[1],t[2])!=r)continue;const work=/desk/.test(q.t),bar=q.h>.88;if(!(p.t=='office'?work:p.h>.6&&/stool/.test(p.t)?bar&&TAB.test(q.t):/^(table|tulip|desk|deskt)$/.test(q.t)&&q.h>.6&&!bar))continue;
       const a=t[3]*Math.PI/180,L=q.w>1.25&&!work,o=q.w/4,D=q.d/2+p.d/2-.12,W=q.w/2+p.d/2-.12;
@@ -148,8 +169,8 @@ function spot(id){const p=BY[id],A=APTS[S.apt],rs=room?[A.rooms.find(r=>r[0]==ro
     c.sort((a,b)=>a[0]-b[0]);for(const[,it]of c)if(ok(it))return it}
   return onTop(p)&&!room?(room='living',(v=>(room='',v))(spot(id))):null}
 function add(id){let it=spot(id);const p=BY[id];if(!it){const r=room?APTS[S.apt].rooms.find(q=>q[0]==room):APTS[S.apt].rooms.find(q=>q[0]=='living');it=keepIn([id,r[2]+r[4]/2,r[3]+r[5]/2,0]);say(`No free spot for ${p.n}. It's in the middle, so drag it where you want.`)}
-  else say(`${p.n} added to ${roomAt(it[1],it[2])[1].toLowerCase()}`);it3(it);S.items.push(it);select(S.items.length-1);place();commit()}
-function turn(d){const it=S.items[sel];it[3]=(it[3]+d+360)%360;keepIn(it);it3(it);place();commit();tool()}
+  else{const b=onTop(p)&&under(it);say(b?`${p.n} placed on ${BY[b[0]].n}`:`${p.n} added to ${roomAt(it[1],it[2])[1].toLowerCase()}${onTop(p)?'. Drag it onto a table or counter.':''}`)}it3(it);S.items.push(it);select(S.items.length-1);place();commit()}
+function turn(d){const it=S.items[sel];carry(it,()=>{it[3]=(it[3]+d+360)%360;keepIn(it);it3(it)});place();commit();tool()}
 function remove(){const n=BY[S.items[sel][0]].n;S.items.splice(sel,1);sel=-1;place();commit();tool();say(n+' removed')}
 function copy(){const id=S.items[sel][0],r=S.items[sel][3],k=room;room=roomAt(S.items[sel][1],S.items[sel][2])[0];add(id);room=k}
 function tool(){const t=$('tool'),it=S&&S.items[sel];t.hidden=!it||screen!='edit';if(t.hidden)return;const p=BY[it[0]],c=clash(it,sel);
@@ -203,7 +224,7 @@ $('title').onchange=e=>{S.title=e.target.value.trim()||'My home';e.target.value=
 addEventListener('keydown',e=>{if(screen!='edit'||$('dlg').open||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k=='z'){e.preventDefault();step(e.shiftKey?1:-1);return}if((e.ctrlKey||e.metaKey)&&k=='s'){e.preventDefault();save();return}
   if(sel<0||e.ctrlKey||e.metaKey)return;const m={arrowleft:[-.05,0],arrowright:[.05,0],arrowup:[0,-.05],arrowdown:[0,.05]}[k];
-  if(m){e.preventDefault();const it=S.items[sel];it[1]+=m[0];it[2]+=m[1];keepIn(it);it3(it);place();commit();tool()}else if(k=='r')turn(e.shiftKey?-45:45);else if(k=='delete'||k=='backspace'){e.preventDefault();remove()}else if(k=='escape')select(-1)});
+  if(m){e.preventDefault();const it=S.items[sel];carry(it,()=>{it[1]+=m[0];it[2]+=m[1];keepIn(it);it3(it)});place();commit();tool()}else if(k=='r')turn(e.shiftKey?-45:45);else if(k=='delete'||k=='backspace'){e.preventDefault();remove()}else if(k=='escape')select(-1)});
 
 /* ---------- saved homes, kept in this browser ---------- */
 homes=store.get('homes',[]);
