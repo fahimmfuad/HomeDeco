@@ -3,7 +3,7 @@
 <meta name="description" content="A 3D home decorating game. The player enters a name, picks a one, two or three bedroom apartment, furnishes it from a catalog of several hundred IKEA Malaysia products priced in ringgit, paints walls, changes floors, doors and curtains, and saves homes with a history of earlier versions. Shown as a bright cutaway dollhouse on a marigold background. Also called a room planner, interior design game or apartment decorator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1598c67a"></head>
+<link rel="stylesheet" href="style.css?v=3bf3dc83"></head>
 <body data-screen="start">
 <header id="bar">
   <input id="title" aria-label="Home name" maxlength="40">
@@ -41,15 +41,15 @@
     </div>
   </aside>
 </main>
-<dialog id="dlg"><div class="dh"><h2>My homes</h2><button id="dx">Close</button></div><div id="list"></div><p class="dh"><button id="fresh" class="go">Start a new home</button><button id="switch">Change player</button></p></dialog>
+<dialog id="dlg"><div class="dh"><h2>My homes</h2><button id="dx">Close</button></div><p id="hmsg" role="status"></p><div id="list"></div><p class="dh"><button id="fresh" class="go">Start a new home</button><button id="switch">Change player</button></p></dialog>
 <dialog id="tg"><div class="dh"><h2>Play together</h2><button id="tgx">Close</button></div>
   <div id="tgoff"><p>Share this home with friends and decorate it at the same time. Anyone with the link or code can join and change things.</p><button id="tgstart" class="go">Share this home</button></div>
-  <div id="tgon" hidden><p>Send friends this link, or tell them the room code.</p><p id="tgcode"></p><div class="lk"><input id="tglink" readonly aria-label="Room link"><button id="tgcopy" class="go">Copy link</button></div><h3>In the room</h3><ul id="tgwho"></ul><p><small>Press Save to keep a copy in My homes. Everyone can save their own.</small></p><button id="tgleave">Leave the room</button></div>
+  <div id="tgon" hidden><p>Send friends this link, or tell them the room code.</p><p id="tgcode"></p><div class="lk"><input id="tglink" readonly aria-label="Room link"><button id="tgcopy" class="go">Copy link</button></div><h3>In the room</h3><ul id="tgwho"></ul><p><small>Changes are saved in the room as you make them, so friends can keep decorating while you are away. Come back any time from My homes.</small></p><button id="tgleave">Leave the room</button></div>
   <p id="tgmsg" role="status"></p></dialog>
 <script>
 // Browsers keep files for a while. If a newer version of the game is online, load it right away.
 const version=()=>document.querySelector('script[src^="app.js"]').src.split('v=')[1];
 if(location.protocol!='file:')addEventListener('load',()=>fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{const v=t.match(/app\.js\?v=(\w+)/)?.[1];if(v&&v!=version()&&sessionStorage.triedVersion!=v){sessionStorage.triedVersion=v;location.reload()}}).catch(()=>{}))
 </script>
-<script src="three.min.js?v=1598c67a"></script><script src="OrbitControls.js?v=1598c67a"></script><script src="items.js?v=1598c67a"></script><script src="catalog.js?v=1598c67a"></script><script src="models.js?v=1598c67a"></script><script src="firebase-config.js?v=1598c67a"></script><script src="together.js?v=1598c67a"></script><script src="app.js?v=1598c67a"></script>
+<script src="three.min.js?v=3bf3dc83"></script><script src="OrbitControls.js?v=3bf3dc83"></script><script src="items.js?v=3bf3dc83"></script><script src="catalog.js?v=3bf3dc83"></script><script src="models.js?v=3bf3dc83"></script><script src="firebase-config.js?v=3bf3dc83"></script><script src="together.js?v=3bf3dc83"></script><script src="app.js?v=3bf3dc83"></script>
 </body></html>

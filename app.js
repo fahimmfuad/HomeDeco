@@ -13,7 +13,7 @@ const wallCol=(r,side)=>S.walls[r+':'+side]||S.rooms[r].wall;
 const total=s=>s.items.reduce((a,i)=>a+(BY[i[0]]?.p||0),0);
 const snap=()=>JSON.stringify(S);
 function commit(){if(live)return shareNow();hist=hist.slice(0,hi+1);const s=snap();if(hist[hi]!==s){hist.push(s);if(hist.length>80)hist.shift();hi=hist.length-1}changed()}
-function changed(){if(screen=='edit')store.set('draft',{player,state:plain()});$('undo').disabled=live?!undos.length:hi<1;$('redo').disabled=live?!redos.length:hi>=hist.length-1;$('total').textContent=rm(total(S))}
+function changed(){if(screen=='edit')store.set('draft',{player,state:plain(),room:live?.code});$('undo').disabled=live?!undos.length:hi<1;$('redo').disabled=live?!redos.length:hi>=hist.length-1;$('total').textContent=rm(total(S))}
 function step(d){if(live)return stepShared(d);if(!hist[hi+d])return;hi+=d;S=JSON.parse(hist[hi]);sel=-1;$('title').value=S.title;build();changed();panel();tool()}
 
 // the home without the marks that keep track of items in a shared room
@@ -21,6 +21,7 @@ const plain=()=>{const s=JSON.parse(snap());s.items=s.items.map(i=>i.slice(0,4))
 
 /* ---------- decorate together: this home is shared with other players while live is set ---------- */
 let live=null,base={},dragFrom=null,undos=[],redos=[],sentAt=0,joining=false;
+const shares=()=>typeof Together!='undefined'&&Together.ready;
 const others=()=>live?live.people.filter(p=>!p.me):[],holder=it=>others().find(p=>p.hold&&p.sel==it[4]);
 const busy=()=>drag?.moved?[S.items[drag.i],...drag.rs]:[];
 // send whatever is different from what the room has
@@ -42,15 +43,16 @@ function arrived(f){base=f;const held=S.items[sel],d=drag&&S.items[drag.i],c=Tog
 const looking=()=>live?.look(S.items[sel]?.[4],!!drag?.moved);
 const on={home:arrived,refused(){say('That change could not be shared')},joined:n=>say(`${n} joined`),left:n=>say(`${n} left`),people(r){if(live&&r!==live)return;room2(r);tags();draw()}};
 const link=()=>location.href.split('#')[0]+'#room='+live.code;
-function begin(r){live=r;undos=[];redos=[];dragFrom=null;base=Together.flat(S);history.replaceState(null,'',link());try{sessionStorage.homedecoRoom=r.code}catch{}r.listen();room2(r);changed()}
+function begin(r){live=r;undos=[];redos=[];dragFrom=null;base=Together.flat(S);history.replaceState(null,'',link());try{sessionStorage.homedecoRoom=r.code}catch{}save(true);r.listen();room2(r);changed()}
 async function startRoom(){joining=true;room2();try{const r=await Together.start(S,player||'Player',on);if(screen!='edit')return r.leave();begin(r)}catch(e){trouble(e)}joining=false;room2()}
-async function joinRoom(code){if(joining)return;joining=true;const b=[...document.querySelectorAll('#who button,#join button')];b.forEach(x=>x.disabled=true);$('jmsg').textContent='Joining the room…';
-  try{const r=await Together.join(code,player,on),s=fresh(r.info.apt);s.items=[];Together.merge(s,r.first);s.id='r'+code+(+r.info.at||0).toString(36);open(s);begin(r);$('jmsg').textContent='';say('You joined the room')}catch(e){trouble(e)}
+async function joinRoom(code){if(joining)return;joining=true;const b=[...document.querySelectorAll('#who button,#join button,#saved button,#list button')];b.forEach(x=>x.disabled=true);$('jmsg').textContent=$('hmsg').textContent='Opening the room…';
+  try{await leaveRoom();const r=await Together.join(code,player,on),s=fresh(r.info.apt);s.items=[];Together.merge(s,r.first);s.id=homes.find(h=>roomOf(h)==code)?.id||'r'+code+(+r.info.at||0).toString(36);$('dlg').close();open(s);begin(r);$('jmsg').textContent=$('hmsg').textContent='';say('You joined the room')}catch(e){trouble(e)}
   joining=false;b.forEach(x=>x.disabled=false)}
-function trouble(e){const m=e.message=='missing'?'There is no room with that code. Check it with your friend.':e.message=='offline'||e.code=='auth/network-request-failed'?'Could not reach the online service. Check your internet and try again.':/operation-not-allowed|admin-restricted/.test(e.code)?'Rooms are not set up yet: Anonymous sign-in is off in Firebase.':/permission.denied/i.test(e.code+e.message)?'Rooms are not set up yet: the database rules are not published in Firebase.':'The room could not be opened. Try again in a moment.';$('jmsg').textContent=m;$('tgmsg').textContent=m;if(screen=='edit')say(m)}
-function leaveRoom(){if(!live)return;const r=live;live=null;r.leave();history.replaceState(null,'',location.href.split('#')[0]);try{delete sessionStorage.homedecoRoom}catch{}room2();tags();draw()}
+function trouble(e){const m=e.message=='missing'?'There is no room with that code. Check it with your friend.':e.message=='offline'||e.code=='auth/network-request-failed'?'Could not reach the online service. Check your internet and try again.':/operation-not-allowed|admin-restricted/.test(e.code)?'Rooms are not set up yet: Anonymous sign-in is off in Firebase.':/permission.denied/i.test(e.code+e.message)?'Rooms are not set up yet: the database rules are not published in Firebase.':'The room could not be opened. Try again in a moment.';$('jmsg').textContent=$('tgmsg').textContent=$('hmsg').textContent=m;if(screen=='edit')say(m)}
+// the room stays open for the others, and in My homes. What is on screen becomes a separate copy.
+function leaveRoom(){if(!live)return;keep();const r=live,gone=r.leave();live=null;S.id=newId();history.replaceState(null,'',location.href.split('#')[0]);try{delete sessionStorage.homedecoRoom}catch{}room2();tags();draw();return gone}
 // the button on the picture and the window behind it
-function room2(){const L=live?.people||[],b=$('together');b.hidden=typeof Together=='undefined'||!Together.ready;
+function room2(){const L=live?.people||[],b=$('together');b.hidden=!shares();
   b.innerHTML=live?`<span class="faces">${L.slice(0,4).map(p=>`<i style="background:${p.color}">${esc([...p.name][0]?.toUpperCase()||'?')}</i>`).join('')}</span>${live.online?L.length>4?L.length+' here':L.length>1?'Together':'Invite':'Reconnecting…'}`:'Play together';
   $('tgoff').hidden=!!live;$('tgon').hidden=!live;$('tgstart').disabled=joining;$('tgstart').textContent=joining?'Opening the room…':'Share this home';
   if(live){$('tgcode').textContent=live.code;$('tglink').value=link();$('tgwho').innerHTML=L.map(p=>`<li><i style="background:${p.color}"></i>${esc(p.name)}${p.me?' (you)':''}</li>`).join('')}}
@@ -297,17 +299,23 @@ addEventListener('keydown',e=>{if(screen!='edit'||$('dlg').open||/INPUT|SELECT/.
 /* ---------- saved homes, kept in this browser ---------- */
 homes=store.get('homes',[]);
 const okHome=h=>h&&APTS[h.state?.apt]&&Array.isArray(h.state.items)&&h.state.rooms;
-function save(){const s=plain(),at=Date.now(),old=homes.find(h=>h.id==s.id),str=JSON.stringify(s);let past=old?.past||[];if(old&&JSON.stringify(old.state)!=str)past=[{at:old.at,state:old.state},...past].slice(0,15);
-  const h={id:s.id,title:s.title,player,at,state:s,past};homes=[h,...homes.filter(x=>x.id!=s.id)];store.set('homes',homes);say('Saved to My homes on this device')}
+function save(quiet){const s=plain(),at=Date.now(),old=homes.find(h=>h.id==s.id),str=JSON.stringify(s);let past=old?.past||[];if(old&&JSON.stringify(old.state)!=str)past=[{at:old.at,state:old.state},...past].slice(0,15);
+  const h={id:s.id,title:s.title,player,at,state:s,past,room:live?.code};homes=[h,...homes.filter(x=>x.id!=s.id)];store.set('homes',homes);if(quiet!==true)say(live?'Saved to My homes. The room is saved for everyone too':'Saved to My homes on this device')}
+// a shared home in the list follows the room for as long as this player is in it
+function keep(){const h=live&&homes.find(x=>x.id==S.id);if(!h)return;Object.assign(h,{title:S.title,at:Date.now(),state:plain()});store.set('homes',homes)}
+addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
+// homes that friends saved before rooms were remembered have the code in their id
+const roomOf=h=>h.room||h.id?.match(/^r([A-HJ-NP-Z2-9]{6})/)?.[1]||'';
 const when=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const pcs=s=>{const n=s.items.length;return n+(n==1?' piece':' pieces')};
-function list(){$('list').innerHTML=homes.map(h=>`<div class="home">${plan(h.state)}<div><b>${esc(h.title)}</b><span>${esc(h.player)} · ${APTS[h.state.apt].n} · ${pcs(h.state)} · ${rm(total(h.state))}</span><br><small>Saved ${when(h.at)}</small><div class="seg"><button class="go" data-o="${esc(h.id)}">Open</button>${h.past?.length?`<button data-h="${esc(h.id)}">History (${h.past.length})</button>`:''}<button data-x="${esc(h.id)}">Delete</button></div></div><div class="hist" id="p-${esc(h.id)}" hidden>${(h.past||[]).map((p,i)=>`<div><span>${when(p.at)} · ${pcs(p.state)} · ${rm(total(p.state))}</span><button data-o="${esc(h.id)}" data-v="${i}">Go back to this</button></div>`).join('')}</div></div>`).join('')||'<p>No saved homes yet. Press Save while you decorate and they will be listed here.</p>'}
-$('list').onclick=e=>{const d=e.target.dataset;if(d.o){const h=homes.find(x=>x.id==d.o),s=d.v?h.past[+d.v].state:h.state;$('dlg').close();player=h.player;open(JSON.parse(JSON.stringify(s)));if(d.v)say('Earlier version opened. Press Save to keep it.')}
-  else if(d.h){const p=$('p-'+d.h);p.hidden=!p.hidden}else if(d.x){if(e.target.textContent=='Delete'){e.target.textContent='Tap again to delete';return}homes=homes.filter(h=>h.id!=d.x);store.set('homes',homes);list();saved();}};
-$('save').onclick=save;$('homes').onclick=()=>{list();$('dlg').showModal()};$('dx').onclick=()=>$('dlg').close();
+function list(){$('list').innerHTML=homes.map(h=>`<div class="home">${plan(h.state)}<div><b>${esc(h.title)}</b><span>${esc(h.player)} · ${APTS[h.state.apt].n} · ${pcs(h.state)} · ${rm(total(h.state))}</span><br><small>${roomOf(h)?`Shared home, room ${esc(roomOf(h))}. Last seen`:'Saved'} ${when(h.at)}</small><div class="seg">${roomOf(h)?`${shares()?`<button class="go" data-j="${esc(roomOf(h))}">Open together</button>`:''}<button data-o="${esc(h.id)}" data-copy="1">Open a copy</button>`:`<button class="go" data-o="${esc(h.id)}">Open</button>`}${h.past?.length?`<button data-h="${esc(h.id)}">History (${h.past.length})</button>`:''}<button data-x="${esc(h.id)}">${roomOf(h)?'Remove':'Delete'}</button></div></div><div class="hist" id="p-${esc(h.id)}" hidden>${(h.past||[]).map((p,i)=>`<div><span>${when(p.at)} · ${pcs(p.state)} · ${rm(total(p.state))}</span><button data-o="${esc(h.id)}" data-v="${i}">Go back to this</button></div>`).join('')}</div></div>`).join('')||'<p>No saved homes yet. Press Save while you decorate and they will be listed here.</p>'}
+$('list').onclick=e=>{const d=e.target.dataset;if(d.o){const h=homes.find(x=>x.id==d.o),s=d.v?h.past[+d.v].state:h.state;$('dlg').close();player=h.player;const c=JSON.parse(JSON.stringify(s));if(roomOf(h))c.id=newId();open(c);if(roomOf(h))say('This is your own copy. The room has not changed.');else if(d.v)say('Earlier version opened. Press Save to keep it.')}
+  else if(d.j){if(live?.code==d.j)return $('dlg').close();player=store.get('player','')||homes.find(h=>roomOf(h)==d.j)?.player||'Player';joinRoom(d.j)}
+  else if(d.h){const p=$('p-'+d.h);p.hidden=!p.hidden}else if(d.x){if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent=e.target.textContent=='Remove'?'Tap again to remove from your list':'Tap again to delete';return}homes=homes.filter(h=>h.id!=d.x);store.set('homes',homes);list();saved();}};
+$('save').onclick=save;$('homes').onclick=()=>{keep();$('hmsg').textContent='';list();$('dlg').showModal()};$('dx').onclick=()=>$('dlg').close();
 $('fresh').onclick=()=>{$('dlg').close();player?choose():go('start')};$('switch').onclick=()=>{$('dlg').close();go('start');demo();$('name').focus()};
-function saved(){const d=store.get('draft',null),n=homes.length;$('saved').innerHTML=(d&&okHome({state:d.state})?`<button data-k="draft">Continue ${esc(d.state.title)}</button>`:'')+(n?`<button data-k="homes">My homes (${n})</button>`:'')}
-$('saved').onclick=e=>{const k=e.target.dataset.k;if(k=='homes'){list();$('dlg').showModal()}else if(k){const d=store.get('draft');player=d.player||'';open(d.state)}};
+function saved(){const d=store.get('draft',null),n=homes.length;$('saved').innerHTML=(d&&okHome({state:d.state})?`<button data-k="draft">Continue ${esc(d.state.title)}${shares()&&roomOf({room:d.room,id:d.state.id})?' together':''}</button>`:'')+(n?`<button data-k="homes">My homes (${n})</button>`:'')}
+$('saved').onclick=e=>{const k=e.target.dataset.k;if(k=='homes'){$('hmsg').textContent='';list();$('dlg').showModal()}else if(k){const d=store.get('draft');player=d.player||'';const c=roomOf({room:d.room,id:d.state.id});if(c&&shares())joinRoom(c);else{if(c)d.state.id=newId();open(d.state)}}};
 
 /* ---------- screens ---------- */
 function go(s){if(s!='edit')leaveRoom();screen=s;document.body.dataset.screen=s;sel=-1;tool();if(s=='start')saved()}
@@ -326,7 +334,7 @@ $('join').onsubmit=e=>{e.preventDefault();const c=Together.tidy($('code').value)
 $('solo').onclick=()=>{invited('');history.replaceState(null,'',location.href.split('#')[0])};
 $('together').onclick=()=>{$('tgmsg').textContent='';room2();$('tg').showModal()};$('tgx').onclick=()=>$('tg').close();$('tgstart').onclick=startRoom;
 $('tgcopy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('tgmsg').textContent='Link copied. Send it to your friends.'}catch{$('tglink').select();$('tgmsg').textContent='Press and hold the link to copy it.'}};
-$('tgleave').onclick=()=>{leaveRoom();hist=[];hi=-1;commit();$('tg').close();say('You left the room. This is your own copy now.')};
+$('tgleave').onclick=()=>{leaveRoom();hist=[];hi=-1;commit();$('tg').close();say('You left the room. It is still in My homes, and this is now your own copy.')};
 function open(s){leaveRoom();go('edit');hist=[];hi=-1;tab='shop';query='';doorSel=0;topView=false;$('top').textContent='Top view';show(s);$('title').value=s.title;chips();panel();commit()}
 function boot(){$('name').value=store.get('player','');saved();demo();ro.observe($('stage'));room2();
   if(typeof Together=='undefined'||!Together.ready){$('join').hidden=true;return}

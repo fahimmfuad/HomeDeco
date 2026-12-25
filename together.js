@@ -37,9 +37,9 @@ function merge(S,f,busy=[]){const now=flat(S),out={shell:false,items:false,any:f
 const diff=(a,b)=>{const p={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(a[k]!==b[k])p[k]=b[k]??null;return p};
 
 /* ---------- the connection ---------- */
-let lib;
+let lib,closing;
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(Error('offline'))};document.head.append(s)});
-const connect=()=>lib??=(async()=>{for(const n of['app','auth','database'])await script(`firebase/firebase-${n}-compat.js`);if(!firebase.apps.length)firebase.initializeApp(cfg);const db=firebase.database();db.goOnline();
+const connect=()=>lib??=(async()=>{await closing;for(const n of['app','auth','database'])await script(`firebase/firebase-${n}-compat.js`);if(!firebase.apps.length)firebase.initializeApp(cfg);const db=firebase.database();db.goOnline();
   if(!firebase.auth().currentUser)await firebase.auth().signInAnonymously();return{db,uid:firebase.auth().currentUser.uid}})().catch(e=>{lib=null;throw e});
 const soon=(p,ms=15000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('offline')),ms))]);
 
@@ -55,7 +55,7 @@ async function enter(db,uid,code,info,name,on){
   const room={code,info,first:clean(first,info.apt),me:me.key,people:[],online:true,
     send(p){return home.update(p).catch(()=>on.refused())},
     look(s,h){s=s||'';h=!!h;if(self.s==s&&self.h==h)return;self.s=s;self.h=h;me.update({s,h}).catch(()=>{})},
-    async leave(){home.off();folk.off();link.off();try{await soon(me.remove(),1500)}catch{}me.onDisconnect().cancel().catch(()=>{});db.goOffline();lib=null}};
+    leave(){home.off();folk.off();link.off();lib=null;return closing=(async()=>{try{await soon(me.remove(),1500)}catch{}me.onDisconnect().cancel().catch(()=>{});db.goOffline()})()}};
   const link=db.ref('.info/connected');let was=false,known=null;
   link.on('value',s=>{const v=!!s.val();if(v){me.onDisconnect().remove();me.set(self).catch(()=>{})}if(was||v){was=true;room.online=v;on.people(room)}});
   folk.on('value',s=>{const v=s.val()||{},L=Object.entries(v).filter(([,p])=>p&&typeof p.n=='string').map(([id,p])=>({id,name:p.n.slice(0,24),color:COLORS[p.c]||COLORS[0],sel:String(p.s||''),hold:!!p.h,me:id==me.key}));
